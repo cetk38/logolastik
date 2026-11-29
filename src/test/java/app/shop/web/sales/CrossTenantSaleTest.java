@@ -141,6 +141,16 @@ class CrossTenantSaleTest extends IntegrationTest {
     }
 
     @Test
+    void newSale_cannotBeOpenedWithOtherShopsVehicleOrCustomer() throws Exception {
+        mvc.perform(get("/satis/yeni").param("arac", Long.toString(vehicleOfB)).session(ownerOfA))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/satis/yeni").param("musteri", Long.toString(customerOfB)).session(ownerOfA))
+                .andExpect(status().isNotFound());
+
+        assertSaleOfBUntouched();
+    }
+
+    @Test
     void newSale_cannotUseOtherShopsProductCustomerOrVehicle() throws Exception {
         for (String op : new String[] { "add:" + tireOfB, "customer:" + customerOfB, "vehicle:" + vehicleOfB }) {
             mvc.perform(post("/satis/yeni/guncelle").session(ownerOfA).with(csrf()).param("op", op))

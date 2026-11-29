@@ -380,6 +380,48 @@ class NewSaleFlowTest extends IntegrationTest {
         assertThat(paymentsOf(saleId).get(0).getCustomerId()).isEqualTo(customerId);
     }
 
+    /** Başka ekrandan (ör. lastik otelinde teslim) araç seçili açılır: {@code /satis/yeni?arac=}. */
+    @Test
+    void openingWithAVehicle_choosesTheVehicleAndItsOwner() throws Exception {
+        HtmlForm form = openAt("/satis/yeni?arac=" + vehicleId);
+
+        assertThat(form.get("vehicleId")).isEqualTo(Long.toString(vehicleId));
+        assertThat(form.get("customerId")).isEqualTo(Long.toString(customerId));
+        assertThat(form.has("customerQuery")).as("arama kutusu kapalı").isFalse();
+        assertThat(form.get("requestId")).isNotEmpty();
+        assertThat(html).contains("Hasan Öztürk").contains("34 ABC 123").contains("Değiştir");
+
+        long saleId = saved(addProduct(form, "balans", service));
+
+        Sale sale = inShop(() -> sales.get(saleId));
+        assertThat(sale.getCustomerId()).isEqualTo(customerId);
+        assertThat(sale.getVehicleId()).isEqualTo(vehicleId);
+    }
+
+    @Test
+    void openingWithACustomer_choosesTheCustomerWithoutVehicle() throws Exception {
+        HtmlForm form = openAt("/satis/yeni?musteri=" + customerId);
+
+        assertThat(form.get("customerId")).isEqualTo(Long.toString(customerId));
+        assertThat(form.get("vehicleId")).isEmpty();
+        assertThat(html).contains("Hasan Öztürk");
+        // Satışta araç zorunlu değildir: araç plakası sorulmaz.
+        assertThat(form.has("newPlate")).isFalse();
+
+        long saleId = saved(addProduct(form, "balans", service));
+
+        Sale sale = inShop(() -> sales.get(saleId));
+        assertThat(sale.getCustomerId()).isEqualTo(customerId);
+        assertThat(sale.getVehicleId()).isNull();
+    }
+
+    @Test
+    void openingWithAnUnknownVehicleOrCustomer_is404() throws Exception {
+        mvc.perform(get("/satis/yeni").param("arac", "999999999").session(staff)).andExpect(status().isNotFound());
+        mvc.perform(get("/satis/yeni").param("musteri", "999999999").session(staff)).andExpect(status().isNotFound());
+        mvc.perform(get("/satis/yeni").param("arac", "abc").session(staff)).andExpect(status().isBadRequest());
+    }
+
     @Test
     void choosingACustomerWithoutVehicle_andChangingTheChoice() throws Exception {
         HtmlForm form = update(open(), "customer:" + customerId);
@@ -708,7 +750,12 @@ class NewSaleFlowTest extends IntegrationTest {
 
     /** Yeni satış sayfasını açar. */
     private HtmlForm open() throws Exception {
-        html = mvc.perform(get("/satis/yeni").session(staff)).andExpect(status().isOk())
+        return openAt("/satis/yeni");
+    }
+
+    /** Yeni satış sayfasını verilen adresle (ör. {@code ?arac=}) açar. */
+    private HtmlForm openAt(String url) throws Exception {
+        html = mvc.perform(get(url).session(staff)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return HtmlForm.of(html, FORM);
     }
