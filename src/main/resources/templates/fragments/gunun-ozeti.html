@@ -6,13 +6,13 @@
 */-->
 <html lang="tr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
-<section th:fragment="ozet" class="card mt-5" th:with="net=${today.net()}" aria-labelledby="bugun-baslik">
+<section th:fragment="ozet" class="card" th:with="net=${today.net()}" aria-labelledby="bugun-baslik">
     <h2 id="bugun-baslik" class="section-title">Bugün</h2>
     <p class="mt-1 flex items-baseline justify-between gap-3">
         <span>Satış <span class="text-slate-500" th:text="|(${today.saleCount})|">(6)</span></span>
         <span class="text-2xl font-bold whitespace-nowrap" th:text="${@fmt.money(today.salesTotal)}">13.350,00 TL</span>
     </p>
-    <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm lg:grid-cols-4 lg:gap-x-8">
+    <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
         <div class="flex items-baseline justify-between gap-2">
             <dt class="text-slate-600">Nakit</dt>
             <dd class="font-semibold whitespace-nowrap" th:text="${@fmt.money(net.cash)}">7.500,00 TL</dd>
