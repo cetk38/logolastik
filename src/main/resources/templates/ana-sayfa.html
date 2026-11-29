@@ -20,9 +20,11 @@
             <span class="text-lg font-semibold">Lastik oteli</span>
             <span class="text-sm">Yakında</span>
         </li>
-        <li class="tile tile-disabled" aria-disabled="true">
-            <span class="text-lg font-semibold">Veresiye</span>
-            <span class="text-sm">Yakında</span>
+        <li>
+            <a th:href="@{/veresiye}" href="/veresiye" class="tile active:bg-slate-50">
+                <span class="text-lg font-semibold">Veresiye</span>
+                <span class="text-sm text-slate-500">Borçlular, tahsilat</span>
+            </a>
         </li>
         <li>
             <a th:href="@{/stok}" href="/stok" class="tile active:bg-slate-50">

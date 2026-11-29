@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Tahsilatı iptal et', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-8">
+    <a th:href="@{/musteriler/{id}(id=${customer.id})}" href="#" class="back-link">‹
+        <span th:text="${customer.fullName}">Hasan Öztürk</span></a>
+    <h1 class="text-xl font-bold">Tahsilatı iptal et</h1>
+
+    <dl class="card mt-3 grid grid-cols-2 gap-x-3 gap-y-3">
+        <div class="col-span-2">
+            <dt class="text-sm text-slate-500">Müşteri</dt>
+            <dd class="mt-0.5 font-semibold break-words" th:text="${customer.fullName}">Hasan Öztürk</dd>
+        </div>
+        <div>
+            <dt class="text-sm text-slate-500">Tutar</dt>
+            <dd class="mt-0.5 font-semibold whitespace-nowrap" th:text="${@fmt.money(payment.amount)}">1.000,00 TL</dd>
+        </div>
+        <div>
+            <dt class="text-sm text-slate-500">Yöntem</dt>
+            <dd class="mt-0.5 font-semibold" th:text="${payment.method.label()}">Nakit</dd>
+        </div>
+        <div class="col-span-2">
+            <dt class="text-sm text-slate-500">Tarih</dt>
+            <dd class="mt-0.5 font-semibold" th:text="${@fmt.dateTime(payment.paidAt)}">29.11.2026 14:05</dd>
+        </div>
+        <div th:if="${payment.note != null}" class="col-span-2">
+            <dt class="text-sm text-slate-500">Not</dt>
+            <dd class="mt-0.5 whitespace-pre-line" th:text="${payment.note}">Not</dd>
+        </div>
+    </dl>
+
+    <p class="mt-3 text-sm text-slate-600">
+        İptal edince tutar müşterinin borcuna geri eklenir. Tahsilat silinmez; ekstrede “iptal” olarak
+        kalır. İptal geri alınamaz.
+    </p>
+
+    <form th:action="@{/tahsilatlar/{id}/iptal(id=${payment.id})}" action="#" th:object="${form}" method="post"
+          novalidate class="mt-4 space-y-4">
+        <div>
+            <label for="reason" class="label">İptal nedeni</label>
+            <input type="text" th:field="*{reason}" class="input" th:errorclass="input-error" autocomplete="off"
+                   required autofocus placeholder="ör. Yanlış müşteriye girildi">
+            <p th:if="${#fields.hasErrors('reason')}" th:errors="*{reason}" class="field-error">Hata</p>
+        </div>
+        <button type="submit" class="btn-danger">Tahsilatı iptal et</button>
+    </form>
+
+    <a th:href="@{/musteriler/{id}(id=${customer.id})}" href="#" class="btn-secondary mt-3">Vazgeç</a>
+</main>
+</body>
+</html>

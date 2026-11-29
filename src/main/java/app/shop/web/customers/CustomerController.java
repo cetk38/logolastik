@@ -2,9 +2,12 @@ package app.shop.web.customers;
 
 import java.util.List;
 
+import app.shop.auth.AppUserPrincipal;
+import app.shop.auth.Role;
 import app.shop.common.PhoneNumbers;
 import app.shop.customer.Customer;
 import app.shop.customer.CustomerService;
+import app.shop.ledger.LedgerService;
 import app.shop.vehicle.PlateAlreadyRegisteredException;
 import app.shop.vehicle.VehicleService;
 import app.shop.web.Htmx;
@@ -13,6 +16,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -32,13 +36,15 @@ class CustomerController {
     private final CustomerService customers;
     private final VehicleService vehicles;
     private final PlateConflicts plateConflicts;
+    private final LedgerService ledger;
 
     CustomerController(CustomerDirectory directory, CustomerService customers, VehicleService vehicles,
-            PlateConflicts plateConflicts) {
+            PlateConflicts plateConflicts, LedgerService ledger) {
         this.directory = directory;
         this.customers = customers;
         this.vehicles = vehicles;
         this.plateConflicts = plateConflicts;
+        this.ledger = ledger;
     }
 
     @GetMapping
@@ -73,10 +79,14 @@ class CustomerController {
         return "musteriler/form";
     }
 
+    /** Müşteri sayfası: bilgiler, araçlar, bakiye ve hesap ekstresi. */
     @GetMapping("/{id:\\d+}")
-    String detail(@PathVariable("id") long id, Model model) {
+    String detail(@PathVariable("id") long id, @AuthenticationPrincipal AppUserPrincipal user, Model model) {
         model.addAttribute("customer", customers.get(id));
         model.addAttribute("vehicles", vehicles.listForCustomer(id));
+        model.addAttribute("account", ledger.statement(id, LedgerService.STATEMENT_LIMIT));
+        // Tahsilat iptali yalnızca dükkân sahibinindir; yetki sunucuda da denetlenir.
+        model.addAttribute("owner", user.role() == Role.OWNER);
         return "musteriler/ayrinti";
     }
 

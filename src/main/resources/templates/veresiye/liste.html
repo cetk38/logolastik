@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Veresiye', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-4 pb-8">
+    <h1 class="text-xl font-bold">Veresiye</h1>
+
+    <div th:unless="${debtors.isEmpty()}" class="card mt-3">
+        <p class="text-sm text-slate-500">Toplam alacak</p>
+        <p class="mt-0.5 flex items-baseline justify-between gap-3">
+            <span class="text-2xl font-bold whitespace-nowrap" th:text="${@fmt.money(total)}">24.300,00 TL</span>
+            <span class="text-slate-600"><span class="font-semibold" th:text="${debtors.size()}">7</span> müşteri</span>
+        </p>
+    </div>
+
+    <p th:if="${debtors.isEmpty()}" class="card mt-3 text-slate-600">
+        Borcu olan müşteri yok.
+    </p>
+
+    <!--/* Borç büyükten küçüğe. Her satırda tek dokunuşla tahsilat ve arama. */-->
+    <ul th:unless="${debtors.isEmpty()}" class="mt-3 space-y-2">
+        <li th:each="debtor : ${debtors}" class="card">
+            <a th:href="@{/musteriler/{id}(id=${debtor.customerId})}" href="#"
+               class="-m-2 flex min-h-11 items-start justify-between gap-3 rounded-lg p-2 active:bg-slate-50">
+                <span class="min-w-0">
+                    <span class="block font-semibold break-words" th:text="${debtor.fullName}">Hasan Öztürk</span>
+                    <span th:if="${debtor.phone != null}" class="block text-sm text-slate-600"
+                          th:text="${@fmt.phone(debtor.phone)}">0532 111 22 33</span>
+                </span>
+                <span class="shrink-0 text-lg font-bold whitespace-nowrap text-red-700"
+                      th:text="${@fmt.money(debtor.debt)}">5.500,00 TL</span>
+            </a>
+            <div class="mt-3 grid gap-2" th:classappend="${debtor.phone != null} ? 'grid-cols-2'">
+                <a th:href="@{/musteriler/{id}/tahsilat(id=${debtor.customerId},donus='veresiye')}" href="#"
+                   class="btn-secondary">Tahsilat al</a>
+                <a th:if="${debtor.phone != null}" th:href="|tel:+90${debtor.phone}|" href="tel:+905321112233"
+                   class="btn-secondary">Ara</a>
+            </div>
+        </li>
+    </ul>
+</main>
+</body>
+</html>

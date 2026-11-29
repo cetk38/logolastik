@@ -24,3 +24,18 @@ window.addEventListener("pageshow", () => {
     delete form.dataset.submitting;
   });
 });
+
+// "Tamamı" gibi doldurma düğmeleri (data-fill): verilen alanı tek dokunuşla doldurur.
+// Betik yoksa bağlantı sayfayı alan dolu olarak yeniden açar. Alana odaklanılmaz: telefonda
+// klavye açılıp alttaki düğmeleri örtmesin.
+document.addEventListener("click", (event) => {
+  const trigger = event.target instanceof Element ? event.target.closest("[data-fill]") : null;
+  if (!trigger) {
+    return;
+  }
+  const field = document.getElementById(trigger.dataset.fill);
+  if (field instanceof HTMLInputElement) {
+    event.preventDefault();
+    field.value = trigger.dataset.fillValue ?? "";
+  }
+});

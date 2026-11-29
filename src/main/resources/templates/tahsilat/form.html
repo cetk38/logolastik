@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Tahsilat al', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-8">
+    <a th:if="${form.fromDebts()}" th:href="@{/veresiye}" href="/veresiye" class="back-link">‹ Veresiye</a>
+    <a th:unless="${form.fromDebts()}" th:href="@{/musteriler/{id}(id=${customer.id})}" href="#" class="back-link">‹
+        <span th:text="${customer.fullName}">Hasan Öztürk</span></a>
+    <h1 class="text-xl font-bold">Tahsilat al</h1>
+
+    <div class="card mt-3">
+        <p class="font-semibold break-words" th:text="${customer.fullName}">Hasan Öztürk</p>
+        <p th:if="${customer.phone != null}" class="text-sm text-slate-600"
+           th:text="${@fmt.phone(customer.phone)}">0532 111 22 33</p>
+        <p class="mt-3 text-sm text-slate-500">Borç</p>
+        <p class="text-2xl font-bold whitespace-nowrap"
+           th:classappend="${debt.signum() > 0} ? 'text-red-700'"
+           th:text="${debt.signum() > 0} ? ${@fmt.money(debt)} : '0,00 TL'">5.500,00 TL</p>
+    </div>
+
+    <p th:if="${debt.signum() <= 0}" class="alert-info mt-4">
+        Bu müşterinin borcu yok; tahsilat alınamaz.
+    </p>
+
+    <form th:if="${debt.signum() > 0}" id="tahsilat-formu" th:action="@{/musteriler/{id}/tahsilat(id=${customer.id})}" action="#"
+          th:object="${form}" method="post" novalidate class="mt-4 space-y-5">
+        <input type="hidden" th:field="*{requestId}">
+        <input type="hidden" th:field="*{back}">
+
+        <div>
+            <label for="amount" class="label">Tutar (TL)</label>
+            <input type="text" th:field="*{amount}" class="input text-lg" th:errorclass="input-error"
+                   inputmode="decimal" autocomplete="off" autofocus placeholder="ör. 1.000">
+            <p th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}" class="field-error">Hata</p>
+            <!--/* Betikle alanı doldurur; betik yoksa bağlantı formu tutar dolu açar. */-->
+            <a th:href="${form.fromDebts()} ? @{/musteriler/{id}/tahsilat(id=${customer.id},tamami=1,donus='veresiye')}
+                                            : @{/musteriler/{id}/tahsilat(id=${customer.id},tamami=1)}" href="#"
+               data-fill="amount" th:data-fill-value="${debtPlain}"
+               class="btn-small mt-2" th:text="|Tamamı: ${@fmt.money(debt)}|">Tamamı: 5.500,00 TL</a>
+        </div>
+
+        <fieldset>
+            <legend class="label">Ödeme yöntemi</legend>
+            <div class="grid grid-cols-3 gap-2">
+                <label class="choice"><input type="radio" th:field="*{method}" value="CASH" class="sr-only">Nakit</label>
+                <label class="choice"><input type="radio" th:field="*{method}" value="CARD" class="sr-only">Kart</label>
+                <label class="choice"><input type="radio" th:field="*{method}" value="TRANSFER" class="sr-only">Havale</label>
+            </div>
+            <p th:if="${#fields.hasErrors('method')}" th:errors="*{method}" class="field-error">Hata</p>
+        </fieldset>
+
+        <details class="card" th:open="${form.note != null or #fields.hasErrors('note')}">
+            <summary class="flex min-h-11 cursor-pointer items-center font-medium">Not ekle</summary>
+            <div class="mt-3">
+                <label for="note" class="sr-only">Not</label>
+                <textarea th:field="*{note}" class="textarea" th:errorclass="input-error" rows="2"></textarea>
+                <p th:if="${#fields.hasErrors('note')}" th:errors="*{note}" class="field-error">Hata</p>
+            </div>
+        </details>
+
+        <button type="submit" class="btn-primary">Tahsilatı kaydet</button>
+    </form>
+</main>
+</body>
+</html>

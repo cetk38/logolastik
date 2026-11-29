@@ -37,6 +37,17 @@ public class Formats {
         return Money.format(amount);
     }
 
+    /**
+     * Müşteri bakiyesi: borç düz tutar ({@code 5.500,00 TL}); eksi bakiye dükkânın müşteriye
+     * borcudur ve {@code 66,66 TL alacaklı} yazılır.
+     */
+    public String balance(BigDecimal balance) {
+        if (balance == null) {
+            return "";
+        }
+        return balance.signum() < 0 ? Money.format(balance.negate()) + " alacaklı" : Money.format(balance);
+    }
+
     /** Yüzde, ör. KDV oranı: {@code 20.00} -> {@code %20}, {@code 18.50} -> {@code %18,5} */
     public String percent(BigDecimal rate) {
         return rate == null ? "" : "%" + rate.stripTrailingZeros().toPlainString().replace('.', ',');

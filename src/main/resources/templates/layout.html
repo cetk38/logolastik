@@ -65,6 +65,10 @@
 <div th:if="${notice != null}" class="mx-auto max-w-xl px-4 pt-4 print:hidden">
     <p role="status" class="alert-success" th:text="${notice}">Kaydedildi.</p>
 </div>
+<!--/* İstenen işlem yapılmadığında yol gösteren ileti (ör. "satışı iptal edin"). */-->
+<div th:if="${warning != null}" class="mx-auto max-w-xl px-4 pt-4 print:hidden">
+    <p role="alert" class="alert-warning" th:text="${warning}">Bu işlem buradan yapılamaz.</p>
+</div>
 
 <main th:replace="${content}">Sayfa içeriği</main>
 
