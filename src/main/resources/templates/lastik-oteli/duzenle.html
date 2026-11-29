@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Emaneti düzenle', ~{::main})}">
 <body>
-<main class="mx-auto max-w-xl px-4 pt-2 pb-28">
+<main class="mx-auto max-w-xl px-4 pt-2 pb-28 lg:pb-10">
     <a th:href="@{/lastik-oteli/{id}(id=${storage.id})}" href="#" class="back-link">‹ Emanet <span
             th:text="${storage.storageNo}">12</span></a>
     <h1 class="text-xl font-bold">Emaneti düzenle</h1>

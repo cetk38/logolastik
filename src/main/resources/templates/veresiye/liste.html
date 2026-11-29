@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Veresiye', ~{::main})}">
 <body>
-<main class="mx-auto max-w-xl px-4 pt-4 pb-8">
+<main class="page-wide mx-auto max-w-xl px-4 pt-4 pb-8 lg:max-w-6xl lg:px-8">
     <h1 class="text-xl font-bold">Veresiye</h1>
 
-    <div th:unless="${debtors.isEmpty()}" class="card mt-3">
+    <div th:unless="${debtors.isEmpty()}" class="card mt-3 lg:max-w-md">
         <p class="text-sm text-slate-500">Toplam alacak</p>
         <p class="mt-0.5 flex items-baseline justify-between gap-3">
             <span class="text-2xl font-bold whitespace-nowrap" th:text="${@fmt.money(total)}">24.300,00 TL</span>
@@ -16,8 +16,39 @@
         Borcu olan müşteri yok.
     </p>
 
+    <!--/* Geniş ekran: tablo. Telefonda aşağıdaki kartlar. Borç büyükten küçüğe.
+           İşlem düğmeleri satır bağlantısının üstünde durur (relative z-10). */-->
+    <table th:unless="${debtors.isEmpty()}" class="data-table mt-4 hidden lg:table">
+        <thead>
+        <tr>
+            <th scope="col">Müşteri</th>
+            <th scope="col">Telefon</th>
+            <th scope="col" class="num">Borç</th>
+            <th scope="col"><span class="sr-only">İşlemler</span></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="debtor : ${debtors}">
+            <td><a th:href="@{/musteriler/{id}(id=${debtor.customerId})}" href="#" class="row-link"
+                   th:text="${debtor.fullName}">Hasan Öztürk</a></td>
+            <td class="whitespace-nowrap text-slate-600">
+                <span th:if="${debtor.phone != null}" th:text="${@fmt.phone(debtor.phone)}">0532 111 22 33</span>
+            </td>
+            <td class="num text-base font-bold text-red-700" th:text="${@fmt.money(debtor.debt)}">5.500,00 TL</td>
+            <td>
+                <div class="flex justify-end gap-2">
+                    <a data-write th:href="@{/musteriler/{id}/tahsilat(id=${debtor.customerId},donus='veresiye')}" href="#"
+                       class="btn-small relative z-10">Tahsilat al</a>
+                    <a th:if="${debtor.phone != null}" th:href="|tel:+90${debtor.phone}|" href="tel:+905321112233"
+                       class="btn-small relative z-10">Ara</a>
+                </div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
     <!--/* Borç büyükten küçüğe. Her satırda tek dokunuşla tahsilat ve arama. */-->
-    <ul th:unless="${debtors.isEmpty()}" class="mt-3 space-y-2">
+    <ul th:unless="${debtors.isEmpty()}" class="mt-3 space-y-2 lg:hidden">
         <li th:each="debtor : ${debtors}" class="card">
             <a th:href="@{/musteriler/{id}(id=${debtor.customerId})}" href="#"
                class="-m-2 flex min-h-11 items-start justify-between gap-3 rounded-lg p-2 active:bg-slate-50">

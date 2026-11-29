@@ -35,7 +35,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 class CustomerFlowTest extends IntegrationTest {
 
-    private static final Pattern CUSTOMER_LINK = Pattern.compile("href=\"/musteriler/\\d+\"");
+    /** Telefon kartları (geniş ekran tablosu aynı müşterileri ayrıca gösterir). */
+    private static final Pattern CUSTOMER_LINK = Pattern.compile("href=\"/musteriler/\\d+\" class=\"card");
 
     @Autowired
     MockMvc mvc;

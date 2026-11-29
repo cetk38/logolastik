@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Lastik oteli', ~{::main})}">
 <body>
-<main class="mx-auto max-w-xl px-4 pt-4 pb-28">
-    <h1 class="text-xl font-bold">Lastik oteli</h1>
+<main class="page-wide mx-auto max-w-xl px-4 pt-4 pb-28 lg:max-w-6xl lg:px-8 lg:pb-10">
+    <div class="flex items-center justify-between gap-3">
+        <h1 class="text-xl font-bold">Lastik oteli</h1>
+        <a data-write th:href="@{/lastik-oteli/yeni}" href="/lastik-oteli/yeni" class="page-action">Yeni emanet</a>
+    </div>
 
     <!--/* Sekmeler: raftakiler ve teslim edilenler. */-->
-    <nav class="mt-3 grid grid-cols-2 gap-2" aria-label="Sekmeler">
+    <nav class="mt-3 grid grid-cols-2 gap-2 lg:max-w-md" aria-label="Sekmeler">
         <a th:href="@{/lastik-oteli}" href="/lastik-oteli" class="choice"
            th:classappend="${!returnedTab} ? 'border-blue-700 bg-blue-50 text-blue-800'"
            th:attr="aria-current=${!returnedTab} ? 'page'">Rafta</a>
@@ -15,7 +18,7 @@
     </nav>
 
     <!--/* Yazdıkça arar (htmx); htmx yoksa Enter ile tam sayfa olarak çalışır. */-->
-    <form th:action="@{/lastik-oteli}" action="/lastik-oteli" method="get" role="search" class="mt-3">
+    <form th:action="@{/lastik-oteli}" action="/lastik-oteli" method="get" role="search" class="mt-3 lg:max-w-xl">
         <input th:if="${returnedTab}" type="hidden" name="sekme" value="teslim">
         <label for="q" class="sr-only">Emanet ara</label>
         <input id="q" name="q" type="search" th:value="${q}" placeholder="Plaka, müşteri adı ya da raf kodu"
@@ -25,7 +28,40 @@
     </form>
 
     <div id="sonuclar" th:fragment="sonuclar" class="mt-4">
-        <ul th:unless="${page.rows.isEmpty()}" class="space-y-2">
+        <!--/* Geniş ekran: tablo. Telefonda aşağıdaki kartlar. */-->
+        <table th:unless="${page.rows.isEmpty()}" class="data-table hidden lg:table">
+            <thead>
+            <tr>
+                <th scope="col">Raf</th>
+                <th scope="col">Plaka</th>
+                <th scope="col">Müşteri</th>
+                <th scope="col">Lastik</th>
+                <th scope="col">Adet</th>
+                <th scope="col">No</th>
+                <th scope="col" th:text="${returnedTab} ? 'Teslim' : 'Giriş'">Giriş</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${page.rows}">
+                <td><a th:href="@{/lastik-oteli/{id}(id=${row.id})}" href="#" class="row-link text-base break-all"
+                       th:text="${row.shelfCode}">A-12</a></td>
+                <td><span class="plate" th:text="${@fmt.plate(row.plate)}">34 ABC 123</span></td>
+                <td th:text="${row.customerName}">Hasan Öztürk</td>
+                <td>
+                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span class="whitespace-nowrap" th:text="${row.tireSize}">205/55 R16</span>
+                        <span class="badge" th:text="${row.season.label()}">Kış</span>
+                    </span>
+                </td>
+                <td class="whitespace-nowrap" th:text="|${row.quantity} adet${row.withRims ? ', jantlı' : ''}|">4 adet</td>
+                <td class="text-slate-600" th:text="${row.storageNo}">12</td>
+                <td class="whitespace-nowrap text-slate-600"
+                    th:text="${row.checkedOutAt != null} ? ${@fmt.dateTime(row.checkedOutAt)} : ${@fmt.dateTime(row.checkedInAt)}">29.11.2026 14:05</td>
+            </tr>
+            </tbody>
+        </table>
+
+        <ul th:unless="${page.rows.isEmpty()}" class="space-y-2 lg:hidden">
             <li th:each="row : ${page.rows}">
                 <a th:href="@{/lastik-oteli/{id}(id=${row.id})}" href="#" class="card block active:bg-slate-50">
                     <span class="flex items-start justify-between gap-3">
@@ -58,7 +94,7 @@
         </p>
     </div>
 
-    <div class="bottom-bar">
+    <div class="bottom-bar lg:hidden">
         <div class="mx-auto max-w-xl">
             <a data-write th:href="@{/lastik-oteli/yeni}" href="/lastik-oteli/yeni" class="btn-primary">Yeni emanet</a>
         </div>

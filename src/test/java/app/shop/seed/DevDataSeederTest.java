@@ -124,8 +124,9 @@ class DevDataSeederTest extends IntegrationTest {
                 .andReturn().getResponse().getContentAsString();
 
         for (DevDataSeeder.SampleCustomer customer : first.customers()) {
-            // İki kez çalıştırıldı ama her müşteri bir kez listelenir.
-            assertThat(page.split(java.util.regex.Pattern.quote(customer.fullName()), -1)).hasSize(2);
+            // İki kez çalıştırıldı ama her müşteri bir kez listelenir (telefon kartında ve
+            // geniş ekran tablosunda birer kez).
+            assertThat(page.split(java.util.regex.Pattern.quote(customer.fullName()), -1)).hasSize(3);
         }
         for (DevDataSeeder.SampleCustomer customer : second.customers()) {
             assertThat(page).doesNotContain(customer.fullName());
@@ -149,10 +150,11 @@ class DevDataSeederTest extends IntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        // İki kez çalıştırıldı ama her ürün bir kez listelenir.
+        // İki kez çalıştırıldı ama her ürün bir kez listelenir (telefon kartında ve geniş ekran
+        // tablosunda birer kez).
         for (String name : List.of("Lassa Snoways 4 205/55 R16 91H", "Michelin Primacy 4 205/55 R16 91V",
                 "Petlas Explero 215/65 R16 98H", "Balans ayarı", "Subap")) {
-            assertThat(page.split(java.util.regex.Pattern.quote(name), -1)).as(name).hasSize(2);
+            assertThat(page.split(java.util.regex.Pattern.quote(name), -1)).as(name).hasSize(3);
         }
         // Açılış stoğu hareketle yazılmıştır: adetler ve "azaldı" etiketi doğru.
         assertThat(page).contains("12 adet").contains("100 adet").contains("2 adet").contains("azaldı");

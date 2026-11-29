@@ -1,13 +1,44 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Platform yönetimi', ~{::main})}">
 <body>
-<main class="mx-auto max-w-xl px-4 pt-4 pb-28">
-    <h1 class="text-xl font-bold">Platform yönetimi</h1>
+<main class="page-wide mx-auto max-w-xl px-4 pt-4 pb-28 lg:max-w-6xl lg:px-8 lg:pb-10">
+    <div class="flex items-center justify-between gap-3">
+        <h1 class="text-xl font-bold">Platform yönetimi</h1>
+        <a th:href="@{/yonetim/dukkanlar/yeni}" href="/yonetim/dukkanlar/yeni" class="page-action">Yeni dükkân</a>
+    </div>
     <p class="mt-1 text-sm text-slate-600">
         Dükkânlar ve abonelikleri. Dükkânların iş verisi (müşteri, satış, stok) burada görünmez.
     </p>
 
-    <ul th:unless="${rows.isEmpty()}" class="mt-4 space-y-2">
+    <!--/* Geniş ekran: tablo. Telefonda aşağıdaki kartlar. */-->
+    <table th:unless="${rows.isEmpty()}" class="data-table mt-4 hidden lg:table">
+        <thead>
+        <tr>
+            <th scope="col">Dükkân</th>
+            <th scope="col">Şehir</th>
+            <th scope="col">Durum</th>
+            <th scope="col">Abonelik bitişi</th>
+            <th scope="col">Son giriş</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="row : ${rows}">
+            <td><a th:href="@{/yonetim/dukkanlar/{id}(id=${row.id})}" href="#" class="row-link"
+                   th:text="${row.name}">Örnek Lastik</a></td>
+            <td class="text-slate-600" th:text="${row.city ?: '—'}">İzmir</td>
+            <td>
+                <span th:if="${row.suspended}" class="badge badge-warning">Askıda</span>
+                <span th:if="${!row.suspended and row.readOnly}" class="badge badge-warning">Süresi geçti</span>
+                <span th:if="${!row.readOnly}" class="badge">Etkin</span>
+            </td>
+            <td class="whitespace-nowrap" th:text="${@fmt.date(row.subscriptionEndsOn)}">29.11.2027</td>
+            <td class="whitespace-nowrap text-slate-600"
+                th:text="${row.lastLoginAt != null} ? ${@fmt.dateTime(row.lastLoginAt)} : 'Henüz giriş yapılmadı'">29.11.2026 14:05</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <ul th:unless="${rows.isEmpty()}" class="mt-4 space-y-2 lg:hidden">
         <li th:each="row : ${rows}">
             <a th:href="@{/yonetim/dukkanlar/{id}(id=${row.id})}" href="#" class="card block active:bg-slate-50">
                 <span class="flex items-start justify-between gap-3">
@@ -33,7 +64,7 @@
     </ul>
     <p th:if="${rows.isEmpty()}" class="card mt-4 text-slate-600">Henüz dükkân yok. İlk dükkânı ve sahibini açın.</p>
 
-    <div class="bottom-bar">
+    <div class="bottom-bar lg:hidden">
         <div class="mx-auto max-w-xl">
             <a th:href="@{/yonetim/dukkanlar/yeni}" href="/yonetim/dukkanlar/yeni" class="btn-primary">Yeni dükkân</a>
         </div>

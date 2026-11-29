@@ -6,7 +6,7 @@
 */-->
 <html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Yeni satış', ~{::main})}">
 <body>
-<main class="mx-auto max-w-xl px-4 pt-2 pb-36">
+<main class="mx-auto max-w-xl px-4 pt-2 pb-36 lg:pb-10">
     <a th:href="@{/}" href="/" class="back-link">‹ Ana ekran</a>
     <h1 class="text-xl font-bold">Yeni satış</h1>
 
@@ -159,8 +159,8 @@
             </div>
         </details>
 
-        <!--/* Alt çubuk: toplam ve tek ana işlem */-->
-        <div class="bottom-bar">
+        <!--/* Alt çubuk: toplam ve tek ana işlem. Geniş ekranda formun altına yapışık kalır. */-->
+        <div class="bottom-bar lg:sticky lg:bottom-0 lg:-mx-4 lg:border-t lg:bg-slate-100/95 lg:px-4 lg:py-3">
             <div class="mx-auto flex max-w-xl items-center gap-3">
                 <div class="min-w-0 flex-1">
                     <p class="text-xs text-slate-500">Toplam (KDV dahil)</p>
