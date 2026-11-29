@@ -21,11 +21,11 @@
 /* Ortak parçalar. Dokunma hedefleri en az 44 px (min-h-11) olmalı. */
 @layer components {
   .btn-primary {
-    @apply flex min-h-14 w-full items-center justify-center rounded-xl bg-blue-700 px-5 text-lg font-semibold text-white shadow-sm active:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700;
+    @apply flex min-h-14 w-full items-center justify-center rounded-xl bg-blue-700 px-5 text-lg font-semibold text-white shadow-sm hover:bg-blue-800 active:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700;
   }
 
   .btn-secondary {
-    @apply flex min-h-12 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-5 text-base font-semibold text-slate-800 active:bg-slate-100;
+    @apply flex min-h-12 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-5 text-base font-semibold text-slate-800 hover:bg-slate-50 active:bg-slate-100;
   }
 
   .label {
@@ -49,7 +49,7 @@
   }
 
   .tile {
-    @apply flex min-h-28 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left;
+    @apply flex min-h-28 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left hover:border-slate-300 hover:bg-slate-50;
   }
 
   .tile-disabled {
@@ -67,7 +67,7 @@
   }
 
   .btn-small {
-    @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 active:bg-slate-100;
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50 active:bg-slate-100;
   }
 
   .back-link {
@@ -158,8 +158,92 @@
     @apply relative flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-3 font-medium text-slate-700 has-checked:border-blue-700 has-checked:bg-blue-50 has-checked:text-blue-800 has-focus-visible:outline-2 has-focus-visible:outline-blue-700;
   }
 
-  /* Ekranın altına sabitlenen ana işlem düğmesi (başparmakla erişilir). */
+  /*
+   * Ekranın altına sabitlenen ana işlem düğmesi (başparmakla erişilir). Geniş ekranda sabit
+   * değildir, formun hemen altında durur. Liste sayfaları onu geniş ekranda gizler (lg:hidden)
+   * ve aynı işlemi başlığın yanına koyar (.page-action).
+   */
   .bottom-bar {
-    @apply fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))];
+    @apply fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:p-0;
+  }
+
+  /* Liste sayfasının başlığındaki ana işlem; yalnızca geniş ekranda görünür. */
+  .page-action {
+    @apply hidden min-h-11 shrink-0 items-center justify-center rounded-xl bg-blue-700 px-5 font-semibold text-white shadow-sm hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 lg:inline-flex;
+  }
+
+  /*
+   * Sayfa genişliği. Sayfalar telefon genişliğindedir (max-w-xl); liste sayfaları main'e
+   * "page-wide lg:max-w-6xl lg:px-8" verir. Bildirim ve uyarı şeritleri (.page-frame) o
+   * sayfadaysa onlar da genişler.
+   */
+  .page-frame {
+    @apply mx-auto max-w-xl px-4;
+  }
+
+  body:has(main.page-wide) .page-frame {
+    @apply lg:max-w-6xl lg:px-8;
+  }
+
+  /* Menü bağlantıları: telefonda açık renkli açılır menü, geniş ekranda koyu sol menü. */
+  .nav-link {
+    @apply flex min-h-11 w-full items-center rounded-lg px-3 font-medium;
+  }
+
+  .menu-light .nav-link {
+    @apply active:bg-slate-100;
+  }
+
+  .menu-light .nav-link[aria-current="page"] {
+    @apply bg-slate-100 text-blue-800;
+  }
+
+  .menu-dark .nav-link {
+    @apply text-slate-300 hover:bg-slate-800 hover:text-white;
+  }
+
+  .menu-dark .nav-link[aria-current="page"] {
+    @apply bg-slate-800 text-white;
+  }
+
+  .menu-muted {
+    @apply text-slate-500;
+  }
+
+  .menu-dark .menu-muted {
+    @apply text-slate-400;
+  }
+
+  /*
+   * Geniş ekran tablosu (liste sayfaları; telefonda aynı liste kartlarla gösterilir). Satırın
+   * tamamı tıklanır: satırdaki .row-link bağlantısı satırı kaplar.
+   */
+  .data-table {
+    @apply w-full border-separate border-spacing-0 overflow-hidden rounded-2xl border border-slate-200 bg-white text-sm;
+  }
+
+  .data-table th {
+    @apply border-b border-slate-200 bg-slate-50 px-4 py-3 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-slate-500 uppercase;
+  }
+
+  .data-table td {
+    @apply border-b border-slate-100 px-4 py-3 align-middle;
+  }
+
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .data-table tbody tr {
+    @apply relative hover:bg-slate-50;
+  }
+
+  .data-table .row-link {
+    @apply font-semibold text-slate-900 after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-blue-700;
+  }
+
+  /* Tutar ve adet sütunları: sağa yaslı, rakamlar alt alta hizalı. */
+  .data-table .num {
+    @apply text-right whitespace-nowrap tabular-nums;
   }
 }

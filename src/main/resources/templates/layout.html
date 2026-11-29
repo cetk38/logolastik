@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <!--/*
-  Ortak sayfa düzeni (önce telefon: 390 px).
+  Ortak sayfa düzeni. Önce telefon (390 px): üstte koyu şerit ve açılır menü. Geniş ekranda
+  (lg, 1024 px ve üstü) şerit kalkar, solda sabit menü çıkar; içerik onun sağında durur.
   Kullanım: <html th:replace="~{layout :: page('Başlık', ~{::main})}">
+  Liste sayfaları geniş ekranda büyüsün diye main'e "page-wide" verir (bkz. app.css).
 */-->
 <html lang="tr"
       xmlns:th="http://www.thymeleaf.org"
@@ -21,7 +23,28 @@
       th:classappend="${shop != null and shop.readOnly} ? 'read-only'"
       th:attr="hx-headers=${_csrf != null} ? |{&quot;${_csrf.headerName}&quot;: &quot;${_csrf.token}&quot;}|">
 
-<header sec:authorize="isAuthenticated()" class="sticky top-0 z-20 bg-slate-900 text-white print:hidden">
+<!--/* Menülerdeki "Çıkış" düğmelerinin gönderdiği tek form. */-->
+<form sec:authorize="isAuthenticated()" id="cikis-formu" th:action="@{/cikis}" action="/cikis" method="post" hidden></form>
+
+<!--/* Geniş ekran: solda sabit menü. Ana işlem (Yeni satış) her sayfada en üstte. */-->
+<aside sec:authorize="isAuthenticated()" id="yan-menu"
+       class="menu-dark fixed inset-y-0 left-0 z-20 hidden w-64 flex-col bg-slate-900 text-white lg:flex print:hidden">
+    <a th:href="@{/}" href="/" class="flex min-h-16 shrink-0 items-center px-5 text-lg font-semibold">
+        <span class="truncate" th:text="${shop != null} ? ${shop.name} : ${@brand.name}">Dükkân adı</span>
+    </a>
+    <div sec:authorize="hasAnyRole('OWNER', 'STAFF')" class="shrink-0 px-4 pb-4">
+        <a data-write th:href="@{/satis/yeni}" href="/satis/yeni" class="btn-primary">Yeni satış</a>
+    </div>
+    <div class="min-h-0 flex-1 overflow-y-auto px-3">
+        <th:block th:replace="~{fragments/menu :: links}"></th:block>
+    </div>
+    <div class="shrink-0 space-y-1 border-t border-slate-700 p-3">
+        <th:block th:replace="~{fragments/menu :: account}"></th:block>
+    </div>
+</aside>
+
+<!--/* Telefon ve dar ekran: üst şerit, sağda açılır menü. */-->
+<header sec:authorize="isAuthenticated()" class="sticky top-0 z-20 bg-slate-900 text-white lg:hidden print:hidden">
     <div class="mx-auto flex max-w-xl items-center justify-between gap-3 px-4">
         <a th:href="@{/}" href="/" class="flex min-h-14 min-w-0 items-center text-lg font-semibold">
             <span class="truncate" th:text="${shop != null} ? ${shop.name} : ${@brand.name}">Dükkân adı</span>
@@ -34,70 +57,51 @@
                     <path d="M4 7h16M4 12h16M4 17h16"/>
                 </svg>
             </summary>
-            <div class="absolute right-0 mt-2 w-60 rounded-xl bg-white p-2 text-slate-900 shadow-xl ring-1 ring-slate-200">
-                <div class="border-b border-slate-200 px-3 pb-2 pt-1">
-                    <p class="truncate font-medium" sec:authentication="principal.fullName">Ad Soyad</p>
-                    <p class="text-sm text-slate-500">
-                        <span sec:authorize="hasRole('OWNER')">Dükkân sahibi</span>
-                        <span sec:authorize="hasRole('STAFF')">Çalışan</span>
-                        <span sec:authorize="hasRole('PLATFORM_ADMIN')">Platform yöneticisi</span>
-                    </p>
+            <div class="menu-light absolute right-0 mt-2 max-h-[calc(100dvh-5rem)] w-64 overflow-y-auto rounded-xl bg-white p-2 text-slate-900 shadow-xl ring-1 ring-slate-200">
+                <div class="border-b border-slate-200 pb-2">
+                    <th:block th:replace="~{fragments/menu :: links}"></th:block>
                 </div>
-                <nav sec:authorize="hasAnyRole('OWNER', 'STAFF')" class="border-b border-slate-200 py-2">
-                    <a th:href="@{/musteriler}" href="/musteriler"
-                       class="flex min-h-11 items-center rounded-lg px-3 font-medium active:bg-slate-100">Müşteriler</a>
-                    <a th:href="@{/satislar}" href="/satislar"
-                       class="flex min-h-11 items-center rounded-lg px-3 font-medium active:bg-slate-100">Satışlar</a>
-                    <a th:href="@{/stok}" href="/stok"
-                       class="flex min-h-11 items-center rounded-lg px-3 font-medium active:bg-slate-100">Stok</a>
-                    <a sec:authorize="hasRole('OWNER')" th:href="@{/rapor/gun-sonu}" href="/rapor/gun-sonu"
-                       class="flex min-h-11 items-center rounded-lg px-3 font-medium active:bg-slate-100">Gün sonu</a>
-                    <a sec:authorize="hasRole('OWNER')" th:href="@{/calisanlar}" href="/calisanlar"
-                       class="flex min-h-11 items-center rounded-lg px-3 font-medium active:bg-slate-100">Çalışanlar</a>
-                </nav>
-                <a th:href="@{/parola}" href="/parola"
-                   class="mt-2 flex min-h-11 items-center rounded-lg px-3 font-medium active:bg-slate-100">Parolamı değiştir</a>
-                <form th:action="@{/cikis}" action="/cikis" method="post" class="pt-2">
-                    <button type="submit" data-allow
-                            class="flex min-h-11 w-full items-center rounded-lg px-3 text-left font-medium active:bg-slate-100">
-                        Çıkış
-                    </button>
-                </form>
+                <div class="space-y-1 pt-2">
+                    <th:block th:replace="~{fragments/menu :: account}"></th:block>
+                </div>
             </div>
         </details>
     </div>
 </header>
 
-<!--/*
-  Salt okunur dükkân: askıda ya da abonelik süresi geçmiş. Kayıt istekleri sunucuda reddedilir;
-  bu şerit nedenini söyler, kayıt düğmeleri soluk görünür (bkz. app.css .read-only).
-*/-->
-<div th:if="${shop != null and shop.readOnly}" class="border-b border-amber-300 bg-amber-50 print:hidden" role="status">
-    <p class="mx-auto max-w-xl px-4 py-3 text-sm text-amber-900">
-        <span th:if="${shop.suspended}" class="font-semibold">Dükkânınız askıya alındı.</span>
-        <span th:unless="${shop.suspended}" class="font-semibold"
-              th:text="|Aboneliğiniz ${@fmt.date(shop.subscriptionEndsOn)} tarihinde sona erdi.|">Aboneliğiniz 01.11.2026 tarihinde sona erdi.</span>
-        Kayıtları görüntüleyebilirsiniz, yeni kayıt giremezsiniz. Ayrıntı için platform yöneticisiyle görüşün.
-    </p>
-</div>
+<!--/* Menünün sağındaki her şey: uyarı şeridi, bildirimler ve sayfanın kendisi. */-->
+<div th:classappend="${#authorization.expression('isAuthenticated()')} ? 'lg:pl-64 print:pl-0'">
+    <!--/*
+      Salt okunur dükkân: askıda ya da abonelik süresi geçmiş. Kayıt istekleri sunucuda reddedilir;
+      bu şerit nedenini söyler, kayıt düğmeleri soluk görünür (bkz. app.css .read-only).
+    */-->
+    <div th:if="${shop != null and shop.readOnly}" class="border-b border-amber-300 bg-amber-50 print:hidden" role="status">
+        <p class="page-frame py-3 text-sm text-amber-900">
+            <span th:if="${shop.suspended}" class="font-semibold">Dükkânınız askıya alındı.</span>
+            <span th:unless="${shop.suspended}" class="font-semibold"
+                  th:text="|Aboneliğiniz ${@fmt.date(shop.subscriptionEndsOn)} tarihinde sona erdi.|">Aboneliğiniz 01.11.2026 tarihinde sona erdi.</span>
+            Kayıtları görüntüleyebilirsiniz, yeni kayıt giremezsiniz. Ayrıntı için platform yöneticisiyle görüşün.
+        </p>
+    </div>
 
-<!--/* Kayıttan sonra bir kez gösterilen bildirim (ör. "Müşteri kaydedildi."). */-->
-<div th:if="${notice != null}" class="mx-auto max-w-xl px-4 pt-4 print:hidden">
-    <p role="status" class="alert-success" th:text="${notice}">Kaydedildi.</p>
-</div>
-<!--/* İstenen işlem yapılmadığında yol gösteren ileti (ör. "satışı iptal edin"). */-->
-<div th:if="${warning != null}" class="mx-auto max-w-xl px-4 pt-4 print:hidden">
-    <p role="alert" class="alert-warning" th:text="${warning}">Bu işlem buradan yapılamaz.</p>
-</div>
+    <!--/* Kayıttan sonra bir kez gösterilen bildirim (ör. "Müşteri kaydedildi."). */-->
+    <div th:if="${notice != null}" class="page-frame pt-4 print:hidden">
+        <p role="status" class="alert-success" th:text="${notice}">Kaydedildi.</p>
+    </div>
+    <!--/* İstenen işlem yapılmadığında yol gösteren ileti (ör. "satışı iptal edin"). */-->
+    <div th:if="${warning != null}" class="page-frame pt-4 print:hidden">
+        <p role="alert" class="alert-warning" th:text="${warning}">Bu işlem buradan yapılamaz.</p>
+    </div>
 
-<main th:replace="${content}">Sayfa içeriği</main>
+    <main th:replace="${content}">Sayfa içeriği</main>
+</div>
 
 <!--/*
   htmx isteği hata verince (sunucu hatası, bağlantı kopması) ekranda hiçbir şey değişmez;
   bu uyarı kullanıcıya ne yapacağını söyler. Gösterip gizlemeyi app.js yapar.
 */-->
 <div id="istek-hatasi" hidden role="alert"
-     class="fixed inset-x-0 bottom-24 z-30 mx-auto max-w-xl px-4 print:hidden">
+     class="fixed inset-x-0 bottom-24 z-30 mx-auto max-w-xl px-4 lg:left-64 print:hidden">
     <p class="alert-error flex items-center justify-between gap-3 shadow-lg">
         <span>Bir sorun oluştu; işlem tamamlanmadı. Sayfayı yenileyip yeniden deneyin.</span>
         <button type="button" data-reload class="btn-small shrink-0">Yenile</button>

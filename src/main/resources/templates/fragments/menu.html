@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!--/*
+  Menü: geniş ekranda soldaki sabit menü, telefonda üstteki açılır menü aynı parçaları kullanır
+  (bkz. layout.html). Bulunulan bölüm (model özniteliği nav: NavSection) aria-current ile
+  işaretlenir; görünüşü kapsayıcının sınıfı belirler (.menu-dark ya da .menu-light, bkz. app.css).
+*/-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<!--/* Sayfa bağlantıları; rol görmemesi gerekeni hiç basılmaz (yetki ayrıca sunucuda denetlenir). */-->
+<th:block th:fragment="links">
+    <nav sec:authorize="hasAnyRole('OWNER', 'STAFF')" aria-label="Dükkân menüsü" class="space-y-1">
+        <a th:replace="~{fragments/menu :: link(@{/}, 'HOME', 'Ana ekran')}"></a>
+        <a th:replace="~{fragments/menu :: link(@{/satislar}, 'SALES', 'Satışlar')}"></a>
+        <a th:replace="~{fragments/menu :: link(@{/musteriler}, 'CUSTOMERS', 'Müşteriler')}"></a>
+        <a th:replace="~{fragments/menu :: link(@{/veresiye}, 'DEBTS', 'Veresiye')}"></a>
+        <a th:replace="~{fragments/menu :: link(@{/stok}, 'STOCK', 'Stok')}"></a>
+        <a th:replace="~{fragments/menu :: link(@{/lastik-oteli}, 'TIRE_HOTEL', 'Lastik oteli')}"></a>
+        <th:block sec:authorize="hasRole('OWNER')">
+            <a th:replace="~{fragments/menu :: link(@{/rapor/gun-sonu}, 'REPORT', 'Gün sonu')}"></a>
+            <a th:replace="~{fragments/menu :: link(@{/calisanlar}, 'STAFF', 'Çalışanlar')}"></a>
+        </th:block>
+    </nav>
+    <nav sec:authorize="hasRole('PLATFORM_ADMIN')" aria-label="Yönetim menüsü" class="space-y-1">
+        <a th:replace="~{fragments/menu :: link(@{/yonetim}, 'ADMIN_SHOPS', 'Dükkânlar')}"></a>
+        <a th:replace="~{fragments/menu :: link(@{/yonetim/dukkanlar/yeni}, 'ADMIN_NEW_SHOP', 'Yeni dükkân')}"></a>
+    </nav>
+</th:block>
+
+<!--/* Kullanıcının adı ve rolü, parola, çıkış. */-->
+<th:block th:fragment="account">
+    <div class="px-3 pb-2 pt-1">
+        <p class="truncate font-medium" sec:authentication="principal.fullName">Ad Soyad</p>
+        <p class="menu-muted text-sm">
+            <span sec:authorize="hasRole('OWNER')">Dükkân sahibi</span>
+            <span sec:authorize="hasRole('STAFF')">Çalışan</span>
+            <span sec:authorize="hasRole('PLATFORM_ADMIN')">Platform yöneticisi</span>
+        </p>
+    </div>
+    <a th:replace="~{fragments/menu :: link(@{/parola}, 'PASSWORD', 'Parolamı değiştir')}"></a>
+    <!--/* Çıkış formu sayfada bir kez basılır (layout.html, #cikis-formu); iki menünün düğmesi onu gönderir. */-->
+    <button type="submit" form="cikis-formu" data-allow class="nav-link w-full text-left">Çıkış</button>
+</th:block>
+
+<!--/* Tek satırda: çıktıdaki öznitelikler de tek satırda kalsın. */-->
+<a th:fragment="link(href, section, label)" th:href="${href}" href="#" class="nav-link" th:aria-current="${nav != null and nav.name() == section} ? 'page'" th:text="${label}">Bağlantı</a>
+
+</body>
+</html>
