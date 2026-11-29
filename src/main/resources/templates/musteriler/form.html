@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!-- Yeni müşteri ve müşteri düzenleme. Düzenlemede modelde "customer" bulunur. -->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: page(${customer != null} ? 'Müşteriyi düzenle' : 'Yeni müşteri', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-8">
+    <a th:href="${customer != null} ? @{/musteriler/{id}(id=${customer.id})} : @{/musteriler}" href="/musteriler"
+       class="back-link">‹ <span th:text="${customer != null} ? ${customer.fullName} : 'Müşteriler'">Müşteriler</span></a>
+    <h1 class="text-xl font-bold" th:text="${customer != null} ? 'Müşteriyi düzenle' : 'Yeni müşteri'">Yeni müşteri</h1>
+
+    <!-- novalidate: hata iletilerini sunucu yazar (Türkçe ve ne yapılacağını söyler). -->
+    <form th:action="${customer != null} ? @{/musteriler/{id}(id=${customer.id})} : @{/musteriler}" action="/musteriler"
+          th:object="${form}" method="post" novalidate class="group mt-4 space-y-4">
+
+        <div>
+            <label for="fullName" class="label">Ad soyad</label>
+            <input type="text" th:field="*{fullName}" class="input" th:errorclass="input-error"
+                   autocomplete="off" autocapitalize="words" required th:autofocus="${customer == null}">
+            <p th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" class="field-error">Ad boş olamaz</p>
+        </div>
+
+        <div>
+            <label for="phone" class="label">Telefon <span class="font-normal text-slate-500">(isteğe bağlı)</span></label>
+            <input type="tel" th:field="*{phone}" class="input" th:errorclass="input-error"
+                   inputmode="tel" autocomplete="off" placeholder="05xx xxx xx xx"
+                   th:hx-get="@{/musteriler/denetim/telefon}" hx-trigger="input changed delay:500ms, change"
+                   hx-target="#telefon-uyari" hx-swap="outerHTML"
+                   th:hx-vals="${customer != null} ? |{&quot;except&quot;: ${customer.id}}|">
+            <p th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}" class="field-error">Telefon hatalı</p>
+            <div id="telefon-uyari"></div>
+        </div>
+
+        <div th:if="${customer == null}">
+            <label for="plate" class="label">Plaka <span class="font-normal text-slate-500">(isteğe bağlı)</span></label>
+            <!-- lang="en": sayfa Türkçe olduğu için "uppercase" küçük i'yi İ gösterirdi. -->
+            <input type="text" th:field="*{plate}" lang="en" class="input font-mono uppercase" th:errorclass="input-error"
+                   autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="34 ABC 123"
+                   th:hx-get="@{/musteriler/denetim/plaka}" hx-trigger="input changed delay:500ms, change"
+                   hx-target="#plaka-uyari" hx-swap="outerHTML">
+            <p th:if="${#fields.hasErrors('plate')}" th:errors="*{plate}" class="field-error">Plaka hatalı</p>
+            <a th:if="${plateOwner != null}" th:href="@{/musteriler/{id}(id=${plateOwner.id})}" href="#"
+               class="hint-link text-blue-700">
+                <span th:text="${plateOwner.fullName}">Müşteri</span>&nbsp;kaydını aç
+            </a>
+            <p th:if="${plateOwner != null}" class="field-hint">
+                Araç el değiştirdiyse müşteriyi plakasız kaydedin, sonra aracı düzenleyip ona aktarın.
+            </p>
+            <div id="plaka-uyari"></div>
+        </div>
+
+        <details class="card" th:open="${showMore}">
+            <summary class="flex min-h-11 cursor-pointer items-center font-medium">Diğer bilgiler</summary>
+            <div class="mt-3 space-y-4">
+
+                <div th:if="${customer == null}">
+                    <label for="vehicleDescription" class="label">Araç açıklaması</label>
+                    <input type="text" th:field="*{vehicleDescription}" class="input" th:errorclass="input-error"
+                           autocomplete="off" placeholder="ör. beyaz kamyonet">
+                    <p th:if="${#fields.hasErrors('vehicleDescription')}" th:errors="*{vehicleDescription}" class="field-error">Hata</p>
+                </div>
+
+                <div th:if="${customer == null}">
+                    <label for="tireSize" class="label">Lastik ebadı</label>
+                    <input type="text" th:field="*{tireSize}" class="input" th:errorclass="input-error"
+                           autocomplete="off" placeholder="ör. 205/55 R16">
+                    <p th:if="${#fields.hasErrors('tireSize')}" th:errors="*{tireSize}" class="field-error">Hata</p>
+                </div>
+
+                <fieldset>
+                    <legend class="label">Müşteri türü</legend>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="choice">
+                            <input type="radio" th:field="*{type}" id="type-individual" value="INDIVIDUAL" class="sr-only">
+                            Bireysel
+                        </label>
+                        <label class="choice">
+                            <input type="radio" th:field="*{type}" id="type-commercial" value="COMMERCIAL" class="sr-only">
+                            Ticari
+                        </label>
+                    </div>
+                </fieldset>
+
+                <!-- Yalnızca "Ticari" seçiliyken görünür. -->
+                <div class="hidden group-has-[#type-commercial:checked]:block">
+                    <label for="taxNo" class="label">Vergi no</label>
+                    <input type="text" th:field="*{taxNo}" class="input" th:errorclass="input-error"
+                           inputmode="numeric" autocomplete="off">
+                    <p th:if="${#fields.hasErrors('taxNo')}" th:errors="*{taxNo}" class="field-error">Hata</p>
+                </div>
+
+                <div>
+                    <label for="note" class="label">Not</label>
+                    <textarea th:field="*{note}" class="textarea" th:errorclass="input-error" rows="3"></textarea>
+                    <p th:if="${#fields.hasErrors('note')}" th:errors="*{note}" class="field-error">Hata</p>
+                </div>
+            </div>
+        </details>
+
+        <button type="submit" class="btn-primary">Kaydet</button>
+    </form>
+</main>
+</body>
+</html>

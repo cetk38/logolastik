@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!-- Form doldurulurken htmx ile istenen küçük uyarılar. Tam sayfa olarak kullanılmaz. -->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Aynı telefonla kayıtlı müşteri: uyarır, kaydı engellemez. -->
+<div id="telefon-uyari" th:fragment="telefon">
+    <div th:unless="${matches.isEmpty()}" class="hint-warning" role="status">
+        <p>Bu numarayla kayıtlı müşteri var. Aynı kişiyse o kaydı kullanın.</p>
+        <a th:each="match : ${matches}" th:href="@{/musteriler/{id}(id=${match.id})}" href="#" class="hint-link">
+            <span th:text="${match.fullName}">Ahmet Yılmaz</span>&nbsp;kaydını aç
+        </a>
+    </div>
+</div>
+
+<!-- Plaka kayıtlı: sahibini gösterir. -->
+<div id="plaka-uyari" th:fragment="plaka">
+    <div th:if="${vehicle != null}" class="hint-warning" role="status">
+        <p>
+            Bu plaka kayıtlı: <strong th:text="${@fmt.plate(vehicle.plate)}">34 ABC 123</strong>.
+            Aynı araçsa o kaydı kullanın; araç el değiştirdiyse yeni sahibine aktarın.
+        </p>
+        <a th:href="@{/musteriler/{id}(id=${owner.id})}" href="#" class="hint-link">
+            <span th:text="${owner.fullName}">Ahmet Yılmaz</span>&nbsp;kaydını aç
+        </a>
+    </div>
+</div>
+
+</body>
+</html>

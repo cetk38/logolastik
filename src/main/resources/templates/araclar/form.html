@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!-- Araç ekleme ve düzenleme. Düzenlemede modelde "vehicle" bulunur. -->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: page(${vehicle != null} ? 'Aracı düzenle' : 'Araç ekle', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-8">
+    <a th:href="@{/musteriler/{id}(id=${customer.id})}" href="#" class="back-link">‹ <span
+            th:text="${customer.fullName}">Ahmet Yılmaz</span></a>
+    <h1 class="text-xl font-bold" th:text="${vehicle != null} ? 'Aracı düzenle' : 'Araç ekle'">Araç ekle</h1>
+
+    <form th:action="${vehicle != null} ? @{/araclar/{id}(id=${vehicle.id})} : @{/musteriler/{id}/araclar(id=${customer.id})}"
+          action="#" th:object="${form}" method="post" novalidate class="mt-4 space-y-4">
+
+        <div>
+            <label for="plate" class="label">Plaka</label>
+            <!-- lang="en": sayfa Türkçe olduğu için "uppercase" küçük i'yi İ gösterirdi. -->
+            <input type="text" th:field="*{plate}" lang="en" class="input font-mono uppercase" th:errorclass="input-error"
+                   autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="34 ABC 123"
+                   required th:autofocus="${vehicle == null}"
+                   th:hx-get="@{/musteriler/denetim/plaka}" hx-trigger="input changed delay:500ms, change"
+                   hx-target="#plaka-uyari" hx-swap="outerHTML"
+                   th:hx-vals="${vehicle != null} ? |{&quot;except&quot;: ${vehicle.id}}|">
+            <p th:if="${#fields.hasErrors('plate')}" th:errors="*{plate}" class="field-error">Plaka boş olamaz</p>
+            <a th:if="${plateOwner != null}" th:href="@{/musteriler/{id}(id=${plateOwner.id})}" href="#"
+               class="hint-link text-blue-700">
+                <span th:text="${plateOwner.fullName}">Müşteri</span>&nbsp;kaydını aç
+            </a>
+            <!-- Araç el değiştirdiyse: tek dokunuşla bu müşteriye aktarılır (yalnızca araç eklerken). -->
+            <button th:if="${conflictVehicle != null and vehicle == null}" type="submit" formnovalidate
+                    th:formaction="@{/araclar/{id}/aktar(id=${conflictVehicle.id})}"
+                    name="customerId" th:value="${customer.id}" class="btn-secondary mt-1">
+                Aracı bu müşteriye aktar
+            </button>
+            <div id="plaka-uyari"></div>
+        </div>
+
+        <div>
+            <label for="description" class="label">Araç açıklaması <span class="font-normal text-slate-500">(isteğe bağlı)</span></label>
+            <input type="text" th:field="*{description}" class="input" th:errorclass="input-error"
+                   autocomplete="off" placeholder="ör. beyaz kamyonet">
+            <p th:if="${#fields.hasErrors('description')}" th:errors="*{description}" class="field-error">Hata</p>
+        </div>
+
+        <div>
+            <label for="tireSize" class="label">Lastik ebadı <span class="font-normal text-slate-500">(isteğe bağlı)</span></label>
+            <input type="text" th:field="*{tireSize}" class="input" th:errorclass="input-error"
+                   autocomplete="off" placeholder="ör. 205/55 R16">
+            <p th:if="${#fields.hasErrors('tireSize')}" th:errors="*{tireSize}" class="field-error">Hata</p>
+        </div>
+
+        <div>
+            <label for="note" class="label">Not <span class="font-normal text-slate-500">(isteğe bağlı)</span></label>
+            <textarea th:field="*{note}" class="textarea" th:errorclass="input-error" rows="3"></textarea>
+            <p th:if="${#fields.hasErrors('note')}" th:errors="*{note}" class="field-error">Hata</p>
+        </div>
+
+        <button type="submit" class="btn-primary">Kaydet</button>
+    </form>
+
+    <!-- Araç el değiştirdiyse -->
+    <p th:if="${vehicle != null}" class="mt-6 text-sm text-slate-600">
+        Araç satıldıysa
+        <a th:href="@{/araclar/{id}/aktar(id=${vehicle.id})}" href="#"
+           class="inline-flex min-h-11 items-center font-semibold text-blue-700 underline">başka müşteriye aktarın</a>.
+    </p>
+</main>
+</body>
+</html>

@@ -11,6 +11,13 @@
   }
 }
 
+@layer base {
+  /* Form gönderilirken (bkz. static/js/app.js) düğme soluklaşır. */
+  form[data-submitting="true"] button[type="submit"] {
+    opacity: 0.6;
+  }
+}
+
 /* Ortak parçalar. Dokunma hedefleri en az 44 px (min-h-11) olmalı. */
 @layer components {
   .btn-primary {
@@ -47,5 +54,65 @@
 
   .tile-disabled {
     @apply text-slate-400;
+  }
+
+  .btn-small {
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 active:bg-slate-100;
+  }
+
+  .back-link {
+    @apply -ml-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-slate-600 active:bg-slate-200;
+  }
+
+  .section-title {
+    @apply text-sm font-semibold tracking-wide text-slate-500 uppercase;
+  }
+
+  .textarea {
+    @apply block min-h-24 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:border-blue-700 focus:outline-2 focus:outline-blue-700;
+  }
+
+  .input-error {
+    @apply border-red-500;
+  }
+
+  .field-error {
+    @apply mt-1 text-sm text-red-700;
+  }
+
+  .field-hint {
+    @apply mt-1 text-sm text-slate-500;
+  }
+
+  .hint-warning {
+    @apply mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900;
+  }
+
+  /* Uyarı ya da hata altındaki bağlantı: tek başına bir satır, 44 px dokunma hedefi. */
+  .hint-link {
+    @apply flex min-h-11 items-center font-semibold underline;
+  }
+
+  .alert-success {
+    @apply rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900;
+  }
+
+  /* Plaka: ekranda plakaya benzer, kolay okunur bir kutu. */
+  .plate {
+    @apply inline-block rounded-md border border-slate-400 bg-white px-2 py-0.5 font-mono text-sm font-semibold tracking-wide whitespace-nowrap text-slate-900;
+  }
+
+  .plate-lg {
+    @apply px-2.5 py-1 text-lg;
+  }
+
+  /* Seçenek düğmeleri (radyo): içindeki input gizlenir, seçili olan vurgulanır. */
+  .choice {
+    @apply flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-3 font-medium text-slate-700 has-checked:border-blue-700 has-checked:bg-blue-50 has-checked:text-blue-800 has-focus-visible:outline-2 has-focus-visible:outline-blue-700;
+  }
+
+  /* Ekranın altına sabitlenen ana işlem düğmesi (başparmakla erişilir). */
+  .bottom-bar {
+    @apply fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))];
   }
 }

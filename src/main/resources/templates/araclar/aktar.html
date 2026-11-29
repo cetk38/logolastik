@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Aracı aktar', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-8">
+    <a th:href="@{/araclar/{id}/duzenle(id=${vehicle.id})}" href="#" class="back-link">‹ Araç</a>
+    <h1 class="text-xl font-bold">Aracı başka müşteriye aktar</h1>
+    <p class="mt-2 text-slate-600">
+        <span class="plate" th:text="${@fmt.plate(vehicle.plate)}">34 ABC 123</span>
+        şu an <strong th:text="${owner.fullName}">Ahmet Yılmaz</strong> adına kayıtlı.
+        Yeni sahibini seçin.
+    </p>
+
+    <form th:action="@{/araclar/{id}/aktar(id=${vehicle.id})}" action="#" method="get" role="search" class="mt-4">
+        <label for="q" class="sr-only">Yeni sahibini ara</label>
+        <input id="q" name="q" type="search" th:value="${q}" placeholder="Yeni sahibin adı ya da telefonu"
+               autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" class="input"
+               th:hx-get="@{/araclar/{id}/aktar(id=${vehicle.id})}" hx-trigger="input changed delay:300ms, search"
+               hx-target="#adaylar" hx-swap="outerHTML">
+    </form>
+
+    <div id="adaylar" th:fragment="adaylar" class="mt-4">
+        <p th:if="${recent and !candidates.isEmpty()}" class="section-title">Son eklenenler</p>
+
+        <ul th:unless="${candidates.isEmpty()}" class="mt-2 space-y-2">
+            <li th:each="c : ${candidates}" class="card flex items-center justify-between gap-3">
+                <span class="min-w-0">
+                    <span class="block truncate font-semibold" th:text="${c.fullName}">Ayşe Demir</span>
+                    <span th:if="${c.phone != null}" class="block text-sm text-slate-600"
+                          th:text="${@fmt.phone(c.phone)}">0532 123 45 67</span>
+                </span>
+                <form th:action="@{/araclar/{id}/aktar(id=${vehicle.id})}" action="#" method="post" class="shrink-0">
+                    <input type="hidden" name="customerId" th:value="${c.id}">
+                    <button type="submit" class="btn-small">Aktar</button>
+                </form>
+            </li>
+        </ul>
+
+        <p th:if="${hasMore}" class="mt-3 text-sm text-slate-600">
+            İlk 50 müşteri gösteriliyor. Aradığınızı bulmak için biraz daha yazın.
+        </p>
+        <p th:if="${candidates.isEmpty()}" class="card text-slate-600">
+            Müşteri bulunamadı. Yazımı kontrol edin ya da yeni sahibi önce müşteri olarak ekleyin.
+        </p>
+    </div>
+
+    <p class="mt-6 text-sm text-slate-600">Yeni sahip kayıtlı değilse önce müşteri olarak ekleyin.</p>
+    <a th:href="@{/musteriler/yeni}" href="/musteriler/yeni" class="btn-secondary mt-2">Yeni müşteri ekle</a>
+</main>
+</body>
+</html>
