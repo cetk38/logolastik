@@ -13,11 +13,15 @@ import java.util.List;
 import app.shop.config.AppProperties;
 import app.shop.customer.CustomerRepository;
 import app.shop.customer.CustomerService;
+import app.shop.product.ProductRepository;
+import app.shop.product.ProductService;
+import app.shop.product.StockService;
 import app.shop.seed.DevDataSeeder.SampleShop;
 import app.shop.support.IntegrationTest;
 import app.shop.tenancy.TenantContext;
 import app.shop.tenant.Tenant;
 import app.shop.tenant.TenantRepository;
+import app.shop.tire.TireService;
 import app.shop.user.AppUserRepository;
 import app.shop.vehicle.VehicleService;
 
@@ -59,10 +63,26 @@ class DevDataSeederTest extends IntegrationTest {
     @Autowired
     MockMvc mvc;
 
+    @Autowired
+    ProductRepository productRepository;
+
+    @Autowired
+    ProductService products;
+
+    @Autowired
+    TireService tires;
+
+    @Autowired
+    StockService stock;
+
+    private DevDataSeeder newSeeder() {
+        return new DevDataSeeder(properties, tenants, users, customerRepository, customers, vehicles,
+                productRepository, products, tires, stock, passwordEncoder, transaction);
+    }
+
     @Test
     void createsTwoShopsOnce_andTheirUsersCanLogIn() throws Exception {
-        DevDataSeeder seeder = new DevDataSeeder(properties, tenants, users, customerRepository, customers, vehicles,
-                passwordEncoder, transaction);
+        DevDataSeeder seeder = newSeeder();
 
         seeder.run(null);
         seeder.run(null);
@@ -87,8 +107,7 @@ class DevDataSeederTest extends IntegrationTest {
 
     @Test
     void addsSampleCustomersOnce_andEachShopSeesOnlyItsOwn() throws Exception {
-        DevDataSeeder seeder = new DevDataSeeder(properties, tenants, users, customerRepository, customers, vehicles,
-                passwordEncoder, transaction);
+        DevDataSeeder seeder = newSeeder();
 
         seeder.run(null);
         seeder.run(null);
@@ -111,6 +130,34 @@ class DevDataSeederTest extends IntegrationTest {
         for (DevDataSeeder.SampleCustomer customer : second.customers()) {
             assertThat(page).doesNotContain(customer.fullName());
         }
+    }
+
+    @Test
+    void addsSampleProductsOnce_withOpeningStock_andEachShopSeesOnlyItsOwn() throws Exception {
+        DevDataSeeder seeder = newSeeder();
+
+        seeder.run(null);
+        seeder.run(null);
+
+        SampleShop first = DevDataSeeder.SHOPS.get(0);
+        MockHttpSession session = (MockHttpSession) mvc
+                .perform(formLogin("/giris").userParameter("phone").user(first.ownerPhone())
+                        .password(DEV_SEED_PASSWORD))
+                .andReturn().getRequest().getSession(false);
+
+        String page = mvc.perform(get("/stok").session(session))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // İki kez çalıştırıldı ama her ürün bir kez listelenir.
+        for (String name : List.of("Lassa Snoways 4 205/55 R16 91H", "Michelin Primacy 4 205/55 R16 91V",
+                "Petlas Explero 215/65 R16 98H", "Balans ayarı", "Subap")) {
+            assertThat(page.split(java.util.regex.Pattern.quote(name), -1)).as(name).hasSize(2);
+        }
+        // Açılış stoğu hareketle yazılmıştır: adetler ve "azaldı" etiketi doğru.
+        assertThat(page).contains("12 adet").contains("100 adet").contains("2 adet").contains("azaldı");
+        // İkinci dükkânın ürünleri görünmez.
+        assertThat(page).doesNotContain("Goodyear").doesNotContain("Bridgestone").doesNotContain("Rot balans");
     }
 
 }
