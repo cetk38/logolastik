@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page('Ana ekran', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 py-5">
+    <h1 class="text-xl font-bold">
+        Hoş geldiniz, <span sec:authentication="principal.fullName">Ad Soyad</span>
+    </h1>
+
+    <!-- Dört ana işlem. Her biri kendi adımında açılacak; o zamana kadar pasif durur. -->
+    <ul class="mt-5 grid grid-cols-2 gap-3">
+        <li class="tile tile-disabled" aria-disabled="true">
+            <span class="text-lg font-semibold">Yeni satış</span>
+            <span class="text-sm">Yakında</span>
+        </li>
+        <li class="tile tile-disabled" aria-disabled="true">
+            <span class="text-lg font-semibold">Lastik oteli</span>
+            <span class="text-sm">Yakında</span>
+        </li>
+        <li class="tile tile-disabled" aria-disabled="true">
+            <span class="text-lg font-semibold">Veresiye</span>
+            <span class="text-sm">Yakında</span>
+        </li>
+        <li class="tile tile-disabled" aria-disabled="true">
+            <span class="text-lg font-semibold">Stok</span>
+            <span class="text-sm">Yakında</span>
+        </li>
+    </ul>
+</main>
+</body>
+</html>

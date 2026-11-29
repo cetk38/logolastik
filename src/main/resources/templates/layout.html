@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!--
+  Ortak sayfa düzeni (önce telefon: 390 px).
+  Kullanım: <html th:replace="~{layout :: page('Başlık', ~{::main})}">
+-->
+<html lang="tr"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="page(title, content)">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
+    <title th:text="|${title} · ${@brand.name}|">Sayfa</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
+    <script th:src="@{/js/htmx.min.js}" src="/js/htmx.min.js" defer></script>
+</head>
+<!-- hx-headers: htmx isteklerine CSRF başlığını ekler. -->
+<body class="min-h-dvh bg-slate-100 text-slate-900 antialiased"
+      th:attr="hx-headers=${_csrf != null} ? |{&quot;${_csrf.headerName}&quot;: &quot;${_csrf.token}&quot;}|">
+
+<header sec:authorize="isAuthenticated()" class="sticky top-0 z-20 bg-slate-900 text-white">
+    <div class="mx-auto flex max-w-xl items-center justify-between gap-3 px-4">
+        <a th:href="@{/}" href="/" class="flex min-h-14 min-w-0 items-center text-lg font-semibold">
+            <span class="truncate" th:text="${shop != null} ? ${shop.name} : ${@brand.name}">Dükkân adı</span>
+        </a>
+        <details class="relative shrink-0">
+            <summary class="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-lg active:bg-slate-700 [&::-webkit-details-marker]:hidden"
+                     aria-label="Menü">
+                <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" aria-hidden="true">
+                    <path d="M4 7h16M4 12h16M4 17h16"/>
+                </svg>
+            </summary>
+            <div class="absolute right-0 mt-2 w-60 rounded-xl bg-white p-2 text-slate-900 shadow-xl ring-1 ring-slate-200">
+                <div class="border-b border-slate-200 px-3 pb-2 pt-1">
+                    <p class="truncate font-medium" sec:authentication="principal.fullName">Ad Soyad</p>
+                    <p class="text-sm text-slate-500">
+                        <span sec:authorize="hasRole('OWNER')">Dükkân sahibi</span>
+                        <span sec:authorize="hasRole('STAFF')">Çalışan</span>
+                        <span sec:authorize="hasRole('PLATFORM_ADMIN')">Platform yöneticisi</span>
+                    </p>
+                </div>
+                <form th:action="@{/cikis}" action="/cikis" method="post" class="pt-2">
+                    <button type="submit"
+                            class="flex min-h-11 w-full items-center rounded-lg px-3 text-left font-medium active:bg-slate-100">
+                        Çıkış
+                    </button>
+                </form>
+            </div>
+        </details>
+    </div>
+</header>
+
+<main th:replace="${content}">Sayfa içeriği</main>
+
+</body>
+</html>

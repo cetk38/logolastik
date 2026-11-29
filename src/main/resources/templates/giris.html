@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Giriş', ~{::main})}">
+<body>
+<main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-8">
+    <h1 class="text-center text-2xl font-bold" th:text="${@brand.name}">Ürün adı</h1>
+    <p class="mt-1 text-center text-slate-600">Telefonunuz ve parolanızla giriş yapın.</p>
+
+    <p th:if="${param.hata}" role="alert" class="alert-error mt-6">
+        Telefon ya da parola hatalı. Kontrol edip yeniden deneyin.
+    </p>
+    <p th:if="${param.cikis}" role="status" class="alert-info mt-6">Çıkış yapıldı.</p>
+
+    <form th:action="@{/giris}" action="/giris" method="post" class="mt-6 space-y-4">
+        <div>
+            <label for="phone" class="label">Telefon</label>
+            <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="username"
+                   placeholder="05xx xxx xx xx" required autofocus class="input">
+        </div>
+        <div>
+            <label for="password" class="label">Parola</label>
+            <input id="password" name="password" type="password" autocomplete="current-password"
+                   required class="input">
+        </div>
+        <button type="submit" class="btn-primary">Giriş yap</button>
+    </form>
+</main>
+</body>
+</html>
