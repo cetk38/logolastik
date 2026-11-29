@@ -5,6 +5,7 @@ import java.time.Instant;
 
 import app.shop.auth.AppUserPrincipal;
 import app.shop.auth.AuthSession;
+import app.shop.auth.LoginAttempts;
 import app.shop.auth.Role;
 import app.shop.user.UserService;
 
@@ -21,14 +22,22 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Parolamı değiştir: her kullanıcı (platform yöneticisi dahil); salt okunur dükkânda da açıktır. */
+/**
+ * Parolamı değiştir: her kullanıcı (platform yöneticisi dahil); salt okunur dükkânda da açıktır.
+ * Şu anki parolanın denenmesi girişteki gibi sınırlıdır ({@link LoginAttempts}): ele geçirilmiş
+ * bir oturumla parola tahmin edilemesin.
+ */
 @Controller
 class PasswordController {
 
-    private final UserService users;
+    private static final String LOCKED = "Çok fazla hatalı deneme. 15 dakika sonra yeniden deneyin.";
 
-    PasswordController(UserService users) {
+    private final UserService users;
+    private final LoginAttempts attempts;
+
+    PasswordController(UserService users, LoginAttempts attempts) {
         this.users = users;
+        this.attempts = attempts;
     }
 
     /**
@@ -56,9 +65,17 @@ class PasswordController {
     String change(@ModelAttribute("form") PasswordForm form, BindingResult errors,
             @AuthenticationPrincipal AppUserPrincipal user, HttpServletRequest request, RedirectAttributes redirect) {
         form.validate(errors);
-        if (!errors.hasErrors()
-                && !users.changeOwnPassword(user.id(), form.getCurrentPassword(), form.getNewPassword())) {
-            errors.rejectValue("currentPassword", "wrong", "Şu anki parola hatalı; yeniden yazın");
+        if (!errors.hasErrors()) {
+            if (attempts.passwordChangeLocked(user.id())) {
+                // Kilitliyken doğru parola da denenmez.
+                errors.rejectValue("currentPassword", "locked", LOCKED);
+            } else if (users.changeOwnPassword(user.id(), form.getCurrentPassword(), form.getNewPassword())) {
+                attempts.passwordChangeSucceeded(user.id());
+            } else {
+                boolean lockedNow = attempts.passwordChangeFailed(user.id());
+                errors.rejectValue("currentPassword", "wrong",
+                        lockedNow ? LOCKED : "Şu anki parola hatalı; yeniden yazın");
+            }
         }
         if (errors.hasErrors()) {
             // Parolalar sayfaya geri yazılmaz.
