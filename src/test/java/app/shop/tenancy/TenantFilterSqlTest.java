@@ -31,6 +31,9 @@ import app.shop.tire.Season;
 import app.shop.tire.TireData;
 import app.shop.tire.TireService;
 import app.shop.tire.TireSize;
+import app.shop.tirehotel.StorageData;
+import app.shop.tirehotel.StorageStatus;
+import app.shop.tirehotel.TireStorageService;
 import app.shop.vehicle.VehicleData;
 import app.shop.vehicle.VehicleService;
 import app.shop.web.customers.CustomerDirectory;
@@ -52,7 +55,7 @@ class TenantFilterSqlTest extends IntegrationTest {
 
     /** İş verisi tutan tablolar. Yeni bir iş tablosu eklendiğinde buraya da eklenir. */
     private static final String BUSINESS_TABLES = "customer|vehicle|product|tire_spec|stock_movement"
-            + "|sale|sale_item|payment|tenant_counter";
+            + "|sale|sale_item|payment|tenant_counter|tire_storage";
     private static final Pattern TABLE_REFERENCE = Pattern
             .compile("\\b(?:from|join)\\s+(?:" + BUSINESS_TABLES + ")\\b");
     private static final Pattern BUSINESS_TABLE = Pattern.compile("\\b(?:" + BUSINESS_TABLES + ")\\b");
@@ -93,6 +96,9 @@ class TenantFilterSqlTest extends IntegrationTest {
 
     @Autowired
     LedgerService ledger;
+
+    @Autowired
+    TireStorageService storages;
 
     @Autowired
     Fixtures fixtures;
@@ -195,6 +201,23 @@ class TenantFilterSqlTest extends IntegrationTest {
             ledger.statement(second, LedgerService.STATEMENT_LIMIT);
             ledger.cancelCollection(collection, "Yanlış girildi", shop.ownerId());
             payments.findByRequestId(collectionRequest);
+
+            // Lastik oteli: emanet, tekrar koruması, düzeltme, arama, etiket, teslim
+            long storageVehicle = vehicles.findByPlate("34KL4567").orElseThrow().getId();
+            UUID storageRequest = UUID.randomUUID();
+            StorageData storageData = new StorageData("A-1", "205/55 R16", "Lassa", Season.WINTER, 4, false, null, null);
+            long storage = storages.checkIn(second, storageVehicle, storageData, storageRequest, shop.ownerId())
+                    .storageId();
+            storages.checkIn(second, storageVehicle, storageData, storageRequest, shop.ownerId());
+            storages.update(storage, storageData);
+            for (String text : new String[] { "", "34kl", "a-1", "yeni sahip" }) {
+                storages.search(StorageStatus.STORED, text, 50);
+            }
+            storages.storedForCustomer(second);
+            storages.storedOnShelf("A-1");
+            storages.findByLabelToken(storages.get(storage).getLabelToken());
+            storages.checkOut(storage, shop.ownerId());
+            storages.search(StorageStatus.RETURNED, "", 50);
         }));
 
         List<String> onBusinessTables = statements.stream()
@@ -225,6 +248,9 @@ class TenantFilterSqlTest extends IntegrationTest {
         assertThat(onBusinessTables).anyMatch(statement -> statement.contains("from payment"));
         // İptaldeki kilitli okuma da kiracıyla sınırlı olmalı (aşağıdaki genel denetimden geçer).
         assertThat(onBusinessTables).anyMatch(statement -> statement.contains("from sale ") && statement.contains("for "));
+        assertThat(onBusinessTables).anyMatch(statement -> statement.startsWith("insert into tire_storage"));
+        assertThat(onBusinessTables).anyMatch(statement -> statement.startsWith("update tire_storage"));
+        assertThat(onBusinessTables).anyMatch(statement -> statement.contains("from tire_storage"));
         assertThat(onBusinessTables).hasSizeGreaterThan(70);
 
         for (String statement : onBusinessTables) {

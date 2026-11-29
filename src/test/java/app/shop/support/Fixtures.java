@@ -24,6 +24,8 @@ import app.shop.tenant.TenantRepository;
 import app.shop.tire.Season;
 import app.shop.tire.TireData;
 import app.shop.tire.TireService;
+import app.shop.tirehotel.StorageData;
+import app.shop.tirehotel.TireStorageService;
 import app.shop.tire.TireSize;
 import app.shop.user.AppUser;
 import app.shop.user.AppUserRepository;
@@ -54,12 +56,13 @@ public class Fixtures {
     private final StockCatalog catalog;
     private final SaleService sales;
     private final LedgerService ledger;
+    private final TireStorageService storages;
     private final TransactionTemplate transaction;
     private final String passwordHash;
 
     Fixtures(TenantRepository tenants, AppUserRepository users, CustomerService customers, VehicleService vehicles,
-            StockCatalog catalog, SaleService sales, LedgerService ledger, PasswordEncoder passwordEncoder,
-            TransactionTemplate transaction) {
+            StockCatalog catalog, SaleService sales, LedgerService ledger, TireStorageService storages,
+            PasswordEncoder passwordEncoder, TransactionTemplate transaction) {
         this.tenants = tenants;
         this.users = users;
         this.customers = customers;
@@ -67,6 +70,7 @@ public class Fixtures {
         this.catalog = catalog;
         this.sales = sales;
         this.ledger = ledger;
+        this.storages = storages;
         this.transaction = transaction;
         this.passwordHash = passwordEncoder.encode(PASSWORD);
     }
@@ -163,6 +167,23 @@ public class Fixtures {
     public long collect(Shop shop, long customerId, String amount, PaymentMethod method) {
         return TenantContext.callAsTenant(shop.tenantId(), () -> ledger.collect(customerId, method,
                 new BigDecimal(amount), null, UUID.randomUUID(), shop.staffId()).paymentId());
+    }
+
+    /**
+     * Çalışanın aldığı emanet: 4 kış lastiği, jantsız.
+     *
+     * @param shelfCode saklama biçiminde raf kodu (ör. "A-12")
+     * @return emanetin kimliği
+     */
+    public long createStorage(Shop shop, long customerId, long vehicleId, String shelfCode) {
+        StorageData data = new StorageData(shelfCode, "205/55 R16", "Lassa", Season.WINTER, 4, false, null, null);
+        return TenantContext.callAsTenant(shop.tenantId(),
+                () -> storages.checkIn(customerId, vehicleId, data, UUID.randomUUID(), shop.staffId()).storageId());
+    }
+
+    /** Emaneti çalışan teslim eder. */
+    public void returnStorage(Shop shop, long storageId) {
+        TenantContext.callAsTenant(shop.tenantId(), () -> storages.checkOut(storageId, shop.staffId()));
     }
 
     /** @param unitPrice KDV dahil birim fiyat (ör. "3250") */

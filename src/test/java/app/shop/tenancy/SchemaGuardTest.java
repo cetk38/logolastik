@@ -121,6 +121,16 @@ class SchemaGuardTest extends IntegrationTest {
             assertThat(columnPrivilege("sale_item", column, "UPDATE")).as("sale_item.%s", column).isFalse();
         }
 
+        // Lastik oteli: müşteri, araç, numara ve etiket kimliği değişmez.
+        assertThat(tablePrivilege("tire_storage", "UPDATE")).isFalse();
+        for (String column : List.of("customer_id", "vehicle_id", "storage_no", "label_token", "checked_in_at",
+                "created_by", "request_id", "tenant_id")) {
+            assertThat(columnPrivilege("tire_storage", column, "UPDATE")).as("tire_storage.%s", column).isFalse();
+        }
+        for (String column : List.of("shelf_code", "tire_size", "status", "checked_out_at", "returned_by")) {
+            assertThat(columnPrivilege("tire_storage", column, "UPDATE")).as("tire_storage.%s", column).isTrue();
+        }
+
         // Sayaç: numara alınırken artırılır, silinemez.
         assertThat(tablePrivilege("tenant_counter", "UPDATE")).isTrue();
         assertThat(tablePrivilege("tenant_counter", "DELETE")).isFalse();
