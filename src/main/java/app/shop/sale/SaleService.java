@@ -14,6 +14,7 @@ import app.shop.customer.CustomerService;
 import app.shop.payment.PaymentMethod;
 import app.shop.payment.PaymentService;
 import app.shop.product.Product;
+import app.shop.product.ProductKind;
 import app.shop.product.ProductService;
 import app.shop.product.StockService;
 
@@ -109,7 +110,7 @@ public class SaleService {
             Product product = lineProducts.get(i);
             SaleCalculator.LineAmounts amounts = totals.lines().get(i);
             items.save(new SaleItem(sale.getId(), i + 1, product.getId(), product.getName(), line.quantity(),
-                    line.unitPriceGross(), product.getVatRate(), amounts.totalGross(), amounts.vat()));
+                    line.unitPriceGross(), product.getVatRate(), amounts.totalGross(), amounts.vat(), unitCost(product)));
             if (product.tracksStock()) {
                 soldByProduct.merge(product.getId(), line.quantity(), Integer::sum);
             }
@@ -185,6 +186,11 @@ public class SaleService {
     @Transactional(readOnly = true)
     public Optional<Long> findByRequestId(UUID requestId) {
         return requestId == null ? Optional.empty() : sales.findByRequestId(requestId).map(Sale::getId);
+    }
+
+    /** Satış anındaki birim maliyet: hizmette 0, alış fiyatı bilinmeyen üründe {@code null}. */
+    private static BigDecimal unitCost(Product product) {
+        return product.getKind() == ProductKind.SERVICE ? BigDecimal.ZERO.setScale(2) : product.getPurchasePriceGross();
     }
 
     private static PaidNow paidNow(NewSale request, BigDecimal total) {

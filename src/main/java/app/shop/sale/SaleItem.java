@@ -59,6 +59,13 @@ public class SaleItem extends TenantOwnedEntity {
     @Column(name = "line_vat", nullable = false, precision = 12, scale = 2)
     private BigDecimal lineVat;
 
+    /**
+     * Satış anındaki birim maliyet (KDV dahil alış fiyatı); brüt kâr için. Hizmette 0; alış
+     * fiyatı bilinmeyen üründe ve eski satışlarda {@code null}. Yalnızca sahibe gösterilir.
+     */
+    @Column(name = "unit_cost_gross", precision = 12, scale = 2)
+    private BigDecimal unitCostGross;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -67,7 +74,7 @@ public class SaleItem extends TenantOwnedEntity {
     }
 
     SaleItem(Long saleId, int lineNo, Long productId, String description, int quantity, BigDecimal unitPriceGross,
-            BigDecimal vatRate, BigDecimal lineTotalGross, BigDecimal lineVat) {
+            BigDecimal vatRate, BigDecimal lineTotalGross, BigDecimal lineVat, BigDecimal unitCostGross) {
         this.saleId = saleId;
         this.lineNo = lineNo;
         this.productId = productId;
@@ -77,6 +84,7 @@ public class SaleItem extends TenantOwnedEntity {
         this.vatRate = vatRate;
         this.lineTotalGross = lineTotalGross;
         this.lineVat = lineVat;
+        this.unitCostGross = unitCostGross;
     }
 
     public Long getId() {
@@ -113,6 +121,10 @@ public class SaleItem extends TenantOwnedEntity {
 
     public BigDecimal getLineTotalGross() {
         return lineTotalGross;
+    }
+
+    public BigDecimal getUnitCostGross() {
+        return unitCostGross;
     }
 
     public BigDecimal getLineVat() {

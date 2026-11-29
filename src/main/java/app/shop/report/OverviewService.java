@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Ana ekrandaki genel bakış: bu ayın satışı ve tahsilatı, son 12 ay, en çok satılan
+ * Ana ekrandaki genel bakış: bu ayın satışı, tahsilatı ve brüt kârı, son 12 ay, en çok satılan
  * ürünler, raftaki emanet lastikler. Satış rakamları iptal edilmemiş satışların KDV dahil
  * toplamıdır ve şu anki durumu gösterir (gün sonunun "olay günü" kuralından farklı). Ay sınırı
  * İstanbul saatidir.
@@ -50,6 +50,17 @@ public class OverviewService {
     private static final String COLLECTED = """
             select coalesce(sum(p.amount), 0) from Payment p
             where p.status = :completed and p.paidAt >= :from and p.paidAt < :to
+            """;
+    /**
+     * Brüt kâr: satır tutarı − adet × satış anındaki birim maliyet (KDV dahil). Maliyeti
+     * bilinmeyen satırın kârı toplamı {@code null} olur ve toplama girmez; bu satırlar ayrıca sayılır.
+     */
+    private static final String GROSS_PROFIT = """
+            select coalesce(sum(si.lineTotalGross - si.quantity * si.unitCostGross), 0),
+                   coalesce(sum(case when si.unitCostGross is null then 1 else 0 end), 0)
+            from SaleItem si
+            where si.saleId in (select s.id from Sale s
+                                where s.status = :completed and s.createdAt >= :from and s.createdAt < :to)
             """;
     private static final String TOP_SELLING = """
             select p.id, p.name, sum(si.quantity) from SaleItem si join Product p on p.id = si.productId
@@ -103,8 +114,14 @@ public class OverviewService {
                 .setParameter("from", monthFrom).setParameter("to", to)
                 .getSingleResult());
 
+        Object[] profit = (Object[]) entityManager.createQuery(GROSS_PROFIT)
+                .setParameter("completed", SaleStatus.COMPLETED)
+                .setParameter("from", monthFrom).setParameter("to", to)
+                .getSingleResult();
+
         return new SalesOverview(thisMonth, monthTotal, monthCount, previousPeriod,
-                changePercent(monthTotal, previousPeriod), collected, months);
+                changePercent(monthTotal, previousPeriod), collected, money(profit[0]),
+                ((Number) profit[1]).longValue(), months);
     }
 
     /** Bu ay en çok satılan ürünler (hizmetler hariç), adede göre. */
@@ -207,10 +224,13 @@ public class OverviewService {
      * @param previousPeriod geçen ayın başından geçen ayın bugününe (aynı saate) kadarki toplam
      * @param changePercent {@code previousPeriod}'a göre yüzde değişim; geçen ay satış yoksa {@code null}
      * @param collected bu ay alınan para (satışta alınan ve borç tahsilatı; iptal edilmemiş)
+     * @param grossProfit bu ayın brüt kârı (KDV dahil satış − alış); maliyeti bilinen satırlardan
+     * @param linesWithoutCost bu ay alış fiyatı bilinmeyen satır sayısı (kâra katılmadı)
      * @param months son 12 ay, eskiden yeniye; sonuncusu bu ay
      */
     public record SalesOverview(YearMonth month, BigDecimal monthTotal, long monthCount, BigDecimal previousPeriod,
-            Integer changePercent, BigDecimal collected, List<MonthTotal> months) {
+            Integer changePercent, BigDecimal collected, BigDecimal grossProfit, long linesWithoutCost,
+            List<MonthTotal> months) {
     }
 
     public record MonthTotal(YearMonth month, BigDecimal total) {

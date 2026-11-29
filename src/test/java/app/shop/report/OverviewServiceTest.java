@@ -15,6 +15,7 @@ import java.util.function.Supplier;
 
 import app.shop.ledger.LedgerService;
 import app.shop.payment.PaymentMethod;
+import app.shop.product.StockService;
 import app.shop.report.OverviewService.MonthTotal;
 import app.shop.report.OverviewService.SalesOverview;
 import app.shop.report.OverviewService.SeasonCount;
@@ -49,6 +50,9 @@ class OverviewServiceTest extends IntegrationTest {
 
     @Autowired
     LedgerService ledger;
+
+    @Autowired
+    StockService stock;
 
     @Autowired
     Fixtures fixtures;
@@ -153,6 +157,50 @@ class OverviewServiceTest extends IntegrationTest {
     void monthStart_isMidnightInIstanbul() {
         // 1 Kasım 00:00 İstanbul = 31 Ekim 21:00 UTC.
         assertThat(OverviewService.startOf(YearMonth.of(2026, 11))).isEqualTo(Instant.parse("2026-10-31T21:00:00Z"));
+    }
+
+    /**
+     * Brüt kâr (bu ay, KDV dahil):
+     *
+     * <pre>
+     * Lastik: 4 × 3250 = 13000, alış 2500 -> 13000 − 10000 = 3000
+     * Balans (hizmet): 4 × 150 = 600, maliyet 0 -> 600
+     * Subap: alış fiyatı bilinmiyor -> kâra katılmaz, 1 satır sayılır
+     * İptal edilen satış (lastik 2 × 3250) -> sayılmaz
+     * Toplam: 3600
+     * </pre>
+     *
+     * Alış fiyatı sonradan değişse de satış anındaki maliyet kullanılır.
+     */
+    @Test
+    void grossProfit_usesTheCostAtTheTimeOfSale_andSkipsUnknownCosts() {
+        long snow = fixtures.createTire(shop, "Lassa", "Snoways 4", "205/55 R16", Season.WINTER, "3250", 0);
+        inShop(() -> stock.receive(snow, 10, new BigDecimal("2500"), null, shop.ownerId(), null));
+        long valve = fixtures.createOtherProduct(shop, "Subap", "25", 100);
+        long balance = fixtures.createService(shop, "Balans ayarı", "150");
+
+        fixtures.createSale(shop, null, null, new SalePayment.Paid(PaymentMethod.CASH),
+                line(snow, 4, "3250"), line(balance, 4, "150"), line(valve, 4, "25"));
+        long cancelled = fixtures.createSale(shop, null, null, new SalePayment.Paid(PaymentMethod.CASH),
+                line(snow, 2, "3250"));
+        inShop(() -> sales.cancel(cancelled, "İade", shop.ownerId()));
+        // Sonraki alış daha pahalı: geçmiş satışın kârı değişmez.
+        inShop(() -> stock.receive(snow, 5, new BigDecimal("3000"), null, shop.ownerId(), null));
+
+        SalesOverview result = inShop(() -> overview.sales());
+
+        assertThat(result.grossProfit()).isEqualByComparingTo("3600.00");
+        assertThat(result.linesWithoutCost()).isEqualTo(1);
+    }
+
+    @Test
+    void salesBeforeCostsWereRecorded_countAsUnknown() {
+        insertSale(null, "500", istanbul(2026, 11, 2, 10, 0));
+
+        SalesOverview result = inShop(() -> overview.sales(NOW));
+
+        // Satırı olmayan (eski biçim) satış kâra katılmaz; kâr sıfır.
+        assertThat(result.grossProfit()).isZero();
     }
 
     /** Hizmetler ve iptal edilen satışlar sayılmaz; adede göre sıralı, en çok 5. */
