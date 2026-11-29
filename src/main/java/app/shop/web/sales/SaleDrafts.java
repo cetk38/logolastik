@@ -6,37 +6,27 @@ import java.util.List;
 import java.util.Optional;
 
 import app.shop.common.Money;
-import app.shop.customer.Customer;
-import app.shop.customer.CustomerService;
 import app.shop.product.Product;
 import app.shop.product.ProductService;
 import app.shop.sale.SaleCalculator;
-import app.shop.vehicle.Vehicle;
-import app.shop.vehicle.VehicleService;
 
 import org.springframework.stereotype.Component;
 
 /**
- * Yeni satış formunun ekranda gösterilecek hâlini hesaplar: seçili müşteri, satırların
- * adları ve tutarları, stok uyarıları, toplamlar. Veritabanına yazmaz.
+ * Yeni satış formunun ekranda gösterilecek hâlini hesaplar: satırların adları ve tutarları,
+ * stok uyarıları, toplamlar. Veritabanına yazmaz. Seçili müşteri
+ * {@link app.shop.web.customers.CustomerPicker#chosen} ile hazırlanır.
  */
 @Component
 public class SaleDrafts {
 
-    private final CustomerService customers;
-    private final VehicleService vehicles;
     private final ProductService products;
 
-    SaleDrafts(CustomerService customers, VehicleService vehicles, ProductService products) {
-        this.customers = customers;
-        this.vehicles = vehicles;
+    SaleDrafts(ProductService products) {
         this.products = products;
     }
 
-    /**
-     * @throws app.shop.common.NotFoundException formdaki müşteri, araç ya da ürün yoksa ya da
-     *         başka dükkâna aitse
-     */
+    /** @throws app.shop.common.NotFoundException formdaki ürün yoksa ya da başka dükkâna aitse */
     Draft view(NewSaleForm form) {
         List<LineView> lines = new ArrayList<>();
         List<SaleCalculator.Line> calculatorLines = new ArrayList<>();
@@ -70,34 +60,14 @@ public class SaleDrafts {
                 totals = null;
             }
         }
-        return new Draft(customer(form), lines, totals);
-    }
-
-    /** Seçili müşteri ve araç; araç seçiliyse müşteri aracın sahibidir. */
-    private CustomerSummary customer(NewSaleForm form) {
-        if (form.getVehicleId() != null) {
-            Vehicle vehicle = vehicles.get(form.getVehicleId());
-            Customer owner = customers.get(vehicle.getCustomerId());
-            return new CustomerSummary(owner.getId(), owner.getFullName(), owner.getPhone(), vehicle.getId(),
-                    vehicle.getPlate());
-        }
-        if (form.getCustomerId() != null) {
-            Customer customer = customers.get(form.getCustomerId());
-            return new CustomerSummary(customer.getId(), customer.getFullName(), customer.getPhone(), null, null);
-        }
-        return null;
+        return new Draft(lines, totals);
     }
 
     /**
-     * @param customer seçili müşteri; yoksa {@code null}
      * @param lines formdaki satırlarla aynı sırada
      * @param totals toplamlar; satırlardan biri geçersizse {@code null}
      */
-    public record Draft(CustomerSummary customer, List<LineView> lines, SaleCalculator.Totals totals) {
-    }
-
-    /** @param plate saklama biçiminde plaka; araç seçilmediyse {@code null} */
-    public record CustomerSummary(long id, String name, String phone, Long vehicleId, String plate) {
+    public record Draft(List<LineView> lines, SaleCalculator.Totals totals) {
     }
 
     /**

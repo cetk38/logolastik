@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import app.shop.web.RequestIds;
+import app.shop.web.customers.CustomerChoice;
 
 /**
  * Yeni satış formu. Sepetin tamamı (müşteri, satırlar, ödeme) formun içinde taşınır;
@@ -14,7 +15,7 @@ import app.shop.web.RequestIds;
  *
  * <p>Sayı ve para alanları metin olarak alınır ki hata iletileri Türkçe ve anlaşılır olsun.
  */
-public class NewSaleForm {
+public class NewSaleForm implements CustomerChoice {
 
     /** Bir satışta en çok satır. */
     static final int MAX_LINES = 50;
@@ -131,16 +132,6 @@ public class NewSaleForm {
         lines.removeIf(line -> line == null || line.getProductId() == null);
     }
 
-    /** Müşteri seçimini ve yeni müşteri alanlarını temizler. */
-    void clearCustomer() {
-        customerId = null;
-        vehicleId = null;
-        newCustomer = false;
-        newCustomerName = null;
-        newCustomerPhone = null;
-        newPlate = null;
-    }
-
     public String getRequestId() {
         return requestId;
     }
@@ -149,58 +140,72 @@ public class NewSaleForm {
         this.requestId = requestId;
     }
 
+    @Override
     public Long getCustomerId() {
         return customerId;
     }
 
+    @Override
     public void setCustomerId(Long customerId) {
         this.customerId = customerId;
     }
 
+    @Override
     public Long getVehicleId() {
         return vehicleId;
     }
 
+    @Override
     public void setVehicleId(Long vehicleId) {
         this.vehicleId = vehicleId;
     }
 
+    @Override
     public String getCustomerQuery() {
         return customerQuery;
     }
 
+    @Override
     public void setCustomerQuery(String customerQuery) {
         this.customerQuery = customerQuery;
     }
 
+    @Override
     public boolean isNewCustomer() {
         return newCustomer;
     }
 
+    @Override
     public void setNewCustomer(boolean newCustomer) {
         this.newCustomer = newCustomer;
     }
 
+    @Override
     public String getNewCustomerName() {
         return newCustomerName;
     }
 
+    @Override
     public void setNewCustomerName(String newCustomerName) {
         this.newCustomerName = newCustomerName;
     }
 
+    @Override
     public String getNewCustomerPhone() {
         return newCustomerPhone;
     }
 
+    @Override
     public void setNewCustomerPhone(String newCustomerPhone) {
         this.newCustomerPhone = newCustomerPhone;
     }
 
+    @Override
     public String getNewPlate() {
         return newPlate;
     }
 
+    @Override
     public void setNewPlate(String newPlate) {
         this.newPlate = newPlate;
     }

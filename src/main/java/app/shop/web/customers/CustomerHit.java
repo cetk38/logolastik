@@ -1,7 +1,7 @@
-package app.shop.web.sales;
+package app.shop.web.customers;
 
 /**
- * Yeni satış ekranındaki müşteri aramasının bir sonucu. Her araç ayrı bir satırdır
+ * Müşteri seçimindeki (yeni satış, yeni emanet) aramanın bir sonucu. Her araç ayrı bir satırdır
  * (seçilince müşterisiyle birlikte gelir); müşteri ayrıca araçsız da seçilebilir.
  *
  * @param vehicleId araç satırıysa dolu; müşterinin araçsız seçildiği satırda {@code null}

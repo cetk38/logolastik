@@ -2,12 +2,9 @@ package app.shop.web.sales;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import app.shop.auth.AppUserPrincipal;
 import app.shop.common.Money;
@@ -25,11 +22,10 @@ import app.shop.sale.SalePayment;
 import app.shop.sale.SaleService;
 import app.shop.vehicle.Plate;
 import app.shop.vehicle.PlateAlreadyRegisteredException;
-import app.shop.vehicle.Vehicle;
 import app.shop.vehicle.VehicleData;
-import app.shop.vehicle.VehicleService;
 import app.shop.web.Htmx;
-import app.shop.web.customers.CustomerDirectory;
+import app.shop.web.customers.CustomerPicker;
+import app.shop.web.customers.PickerConfig;
 import app.shop.web.sales.NewSaleForm.PaymentChoice;
 import app.shop.web.stock.StockCatalog;
 import app.shop.web.stock.StockQuery;
@@ -52,6 +48,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  * formu sunucuya gönderir ({@code /satis/yeni/guncelle}), form değiştirilip yeniden çizilir
  * ve veritabanına bir şey yazılmaz. Yalnızca "Kaydet" ({@code POST /satis}) satışı yazar.
  *
+ * <p>Müşteri ve araç seçimi ortak parçadır ({@link CustomerPicker}, {@code fragments/musteri-secimi}).
+ *
  * <p>Dükkân sahibi de çalışan da satış yapabilir ve satır fiyatını değiştirebilir.
  */
 @Controller
@@ -60,30 +58,46 @@ class NewSaleController {
     private static final String VIEW = "satis/yeni";
     private static final int MAX_HITS = 20;
 
+    /** Müşteri seçim parçasının bu forma bağlanışı; satışta araç zorunlu değildir. */
+    private static final PickerConfig PICKER = new PickerConfig("satis-formu", "/satis/yeni/guncelle",
+            "/satis/yeni/musteriler", false);
+
     private final SaleDrafts drafts;
     private final SaleCheckout checkout;
     private final SaleService sales;
     private final ProductService products;
     private final CustomerService customers;
-    private final VehicleService vehicles;
-    private final CustomerDirectory directory;
+    private final CustomerPicker picker;
     private final StockCatalog catalog;
 
     NewSaleController(SaleDrafts drafts, SaleCheckout checkout, SaleService sales, ProductService products,
-            CustomerService customers, VehicleService vehicles, CustomerDirectory directory, StockCatalog catalog) {
+            CustomerService customers, CustomerPicker picker, StockCatalog catalog) {
         this.drafts = drafts;
         this.checkout = checkout;
         this.sales = sales;
         this.products = products;
         this.customers = customers;
-        this.vehicles = vehicles;
-        this.directory = directory;
+        this.picker = picker;
         this.catalog = catalog;
     }
 
+    /**
+     * Boş satış formu. Başka bir ekrandan müşteri ya da araç seçili açılabilir:
+     * {@code ?arac={id}} aracı ve sahibini, {@code ?musteri={id}} müşteriyi araçsız seçer
+     * (ör. lastik otelinde "bu teslimle satış başlat").
+     *
+     * @throws app.shop.common.NotFoundException araç ya da müşteri yoksa ya da başka dükkâna aitse
+     */
     @GetMapping("/satis/yeni")
-    String newSale(Model model) {
-        return fullPage(newForm(), model);
+    String newSale(@RequestParam(name = "arac", required = false) Long vehicleId,
+            @RequestParam(name = "musteri", required = false) Long customerId, Model model) {
+        NewSaleForm form = newForm();
+        if (vehicleId != null) {
+            picker.apply(form, "vehicle:" + vehicleId, model);
+        } else if (customerId != null) {
+            picker.apply(form, "customer:" + customerId, model);
+        }
+        return fullPage(form, model);
     }
 
     /** Sepeti değiştiren düğmeler ve alanlar. Veritabanına yazmaz; formu yeniden çizer. */
@@ -91,9 +105,11 @@ class NewSaleController {
     String update(@ModelAttribute("form") NewSaleForm form, BindingResult errors,
             @RequestParam(name = "op", required = false) String op, HttpServletRequest request, Model model) {
         form.dropEmptyLines();
-        apply(form, op, errors, model);
+        if (!picker.apply(form, op, model)) {
+            apply(form, op, errors, model);
+        }
         keepSearchResults(form, model);
-        model.addAttribute("draft", drafts.view(form));
+        prepare(form, model);
         return Htmx.wantsFragment(request) ? VIEW + " :: form" : VIEW;
     }
 
@@ -101,10 +117,11 @@ class NewSaleController {
     @GetMapping("/satis/yeni/musteriler")
     String customerHits(@RequestParam(name = "customerQuery", required = false) String query,
             HttpServletRequest request, Model model) {
-        model.addAttribute("customerHits", searchCustomers(query));
+        model.addAttribute("customerHits", picker.search(query));
         model.addAttribute("customerSearched", query != null);
         if (Htmx.wantsFragment(request)) {
-            return VIEW + " :: musteri-sonuclari";
+            model.addAttribute("picker", PICKER);
+            return "fragments/musteri-secimi :: musteri-sonuclari";
         }
         // htmx olmadan (ör. adres elle açıldı): sonuçlarla birlikte boş satış formu.
         NewSaleForm form = newForm();
@@ -134,8 +151,15 @@ class NewSaleController {
 
     private String fullPage(NewSaleForm form, Model model) {
         model.addAttribute("form", form);
-        model.addAttribute("draft", drafts.view(form));
+        prepare(form, model);
         return VIEW;
+    }
+
+    /** Ekranın hesaplanan hâli: sepet, seçili müşteri ve müşteri seçim parçasının ayarı. */
+    private void prepare(NewSaleForm form, Model model) {
+        model.addAttribute("draft", drafts.view(form));
+        model.addAttribute("chosen", picker.chosen(form));
+        model.addAttribute("picker", PICKER);
     }
 
     /**
@@ -143,12 +167,7 @@ class NewSaleController {
      * Yoksa arama kutusunda Enter'a ("Ara") basmak formu yeniden hesaplar ve sonuçlar kaybolur.
      */
     private void keepSearchResults(NewSaleForm form, Model model) {
-        boolean customerSearchShown = form.getCustomerId() == null && form.getVehicleId() == null
-                && !form.isNewCustomer();
-        if (customerSearchShown && form.getCustomerQuery() != null && !model.containsAttribute("customerHits")) {
-            model.addAttribute("customerHits", searchCustomers(form.getCustomerQuery()));
-            model.addAttribute("customerSearched", true);
-        }
+        picker.keepSearchResults(form, model);
         if (form.getProductQuery() != null && !model.containsAttribute("productHits")) {
             model.addAttribute("productHits", searchProducts(form.getProductQuery()));
             model.addAttribute("productSearched", true);
@@ -181,7 +200,7 @@ class NewSaleController {
                         "Bu plaka az önce başka bir araca kaydedildi. Müşteri kutusunda plakayı arayıp o kaydı seçin.");
             }
         }
-        model.addAttribute("draft", drafts.view(form));
+        prepare(form, model);
         return VIEW;
     }
 
@@ -266,28 +285,11 @@ class NewSaleController {
             }
         }
 
-        validateNewCustomer(form, errors);
+        CustomerPicker.validateNewCustomer(form, errors);
         if (form.getNote() != null && form.getNote().length() > 500) {
             errors.rejectValue("note", "tooLong", "Not en fazla 500 karakter olabilir");
         }
         return validatePayment(form, total, errors);
-    }
-
-    private static void validateNewCustomer(NewSaleForm form, BindingResult errors) {
-        if (!form.isNewCustomer()) {
-            return;
-        }
-        if (form.getNewCustomerName() == null) {
-            errors.rejectValue("newCustomerName", "required", "Müşterinin adı boş olamaz");
-        } else if (form.getNewCustomerName().length() > 120) {
-            errors.rejectValue("newCustomerName", "tooLong", "Ad en fazla 120 karakter olabilir");
-        }
-        if (form.getNewCustomerPhone() != null && PhoneNumbers.normalize(form.getNewCustomerPhone()).isEmpty()) {
-            errors.rejectValue("newCustomerPhone", "invalid", "Telefonu alan koduyla yazın, ör. 0532 123 45 67");
-        }
-        if (form.getNewPlate() != null && Plate.normalize(form.getNewPlate()).isEmpty()) {
-            errors.rejectValue("newPlate", "invalid", "Plaka 2-10 harf ve rakamdan oluşmalı, ör. 34 ABC 123");
-        }
     }
 
     private static SalePayment validatePayment(NewSaleForm form, BigDecimal total, BindingResult errors) {
@@ -331,6 +333,7 @@ class NewSaleController {
 
     // --- Sepet işlemleri ---
 
+    /** Sepet düğmeleri; müşteri seçimi düğmelerini {@link CustomerPicker} uygular. */
     private void apply(NewSaleForm form, String op, BindingResult errors, Model model) {
         if (op == null) {
             return;
@@ -342,25 +345,6 @@ class NewSaleController {
             case "inc" -> line(form, argument).ifPresent(line -> changeQuantity(line, 1));
             case "dec" -> line(form, argument).ifPresent(line -> changeQuantity(line, -1));
             case "remove" -> line(form, argument).ifPresent(form.getLines()::remove);
-            case "vehicle" -> number(argument).ifPresent(vehicleId -> {
-                Vehicle vehicle = vehicles.get(vehicleId);
-                form.clearCustomer();
-                form.setVehicleId(vehicle.getId());
-                form.setCustomerId(vehicle.getCustomerId());
-                form.setCustomerQuery(null);
-            });
-            case "customer" -> number(argument).ifPresent(customerId -> {
-                Customer customer = customers.get(customerId);
-                form.clearCustomer();
-                form.setCustomerId(customer.getId());
-                form.setCustomerQuery(null);
-            });
-            case "clear-customer" -> form.clearCustomer();
-            case "new-customer" -> startNewCustomer(form);
-            case "search-customer" -> {
-                model.addAttribute("customerHits", searchCustomers(form.getCustomerQuery()));
-                model.addAttribute("customerSearched", true);
-            }
             case "search-product" -> {
                 model.addAttribute("productHits", searchProducts(form.getProductQuery()));
                 model.addAttribute("productSearched", true);
@@ -398,25 +382,6 @@ class NewSaleController {
         line.setQuantity(Integer.toString(next));
     }
 
-    /** Yeni müşteri alanlarını açar; arama kutusuna yazılan metni uygun alana taşır. */
-    private static void startNewCustomer(NewSaleForm form) {
-        String typed = form.getCustomerQuery();
-        form.clearCustomer();
-        form.setNewCustomer(true);
-        if (typed == null) {
-            return;
-        }
-        boolean hasDigit = typed.chars().anyMatch(Character::isDigit);
-        if (PhoneNumbers.looksLikePhone(typed) && PhoneNumbers.normalize(typed).isPresent()) {
-            form.setNewCustomerPhone(typed);
-        } else if (hasDigit && Plate.normalize(typed).isPresent()) {
-            form.setNewPlate(Plate.format(Plate.normalize(typed).orElseThrow()));
-        } else {
-            form.setNewCustomerName(typed);
-        }
-        form.setCustomerQuery(null);
-    }
-
     private static String inactiveMessage(Product product) {
         return "%s satıştan kaldırılmış (pasif). Satırı silin ya da ürünü Stok ekranından yeniden etkinleştirin."
                 .formatted(product.getName());
@@ -436,34 +401,7 @@ class NewSaleController {
                 .map(value -> form.getLines().get(value.intValue()));
     }
 
-    // --- Aramalar ---
-
-    /**
-     * Müşteri ve araçlar: her araç ayrı bir satırdır (seçilince müşterisiyle birlikte gelir);
-     * müşteri ayrıca araçsız da seçilebilir. Plakası aranan metinle eşleşen araçlar üstte gelir.
-     */
-    private List<CustomerHit> searchCustomers(String query) {
-        if (query == null) {
-            return List.of();
-        }
-        List<CustomerDirectory.Item> found = directory.search(query).items();
-        Map<Long, List<Vehicle>> vehiclesByCustomer = vehicles
-                .listForCustomers(found.stream().map(CustomerDirectory.Item::id).toList())
-                .stream().collect(Collectors.groupingBy(Vehicle::getCustomerId));
-        String plateFragment = Plate.searchFragment(query);
-
-        List<CustomerHit> hits = new ArrayList<>();
-        for (CustomerDirectory.Item customer : found) {
-            for (Vehicle vehicle : vehiclesByCustomer.getOrDefault(customer.id(), List.of())) {
-                hits.add(new CustomerHit(customer.id(), customer.fullName(), customer.phone(), vehicle.getId(),
-                        vehicle.getPlate()));
-            }
-            hits.add(new CustomerHit(customer.id(), customer.fullName(), customer.phone(), null, null));
-        }
-        Comparator<CustomerHit> plateMatchFirst = Comparator.comparing(hit -> !(hit.plate() != null
-                && plateFragment.length() >= 2 && hit.plate().contains(plateFragment)));
-        return hits.stream().sorted(plateMatchFirst).limit(MAX_HITS).toList();
-    }
+    // --- Ürün araması ---
 
     private List<StockCatalog.Item> searchProducts(String query) {
         if (query == null) {
