@@ -2,6 +2,7 @@ package app.shop.web;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
@@ -18,6 +19,8 @@ public class Formats {
     /** Zaman damgaları {@code timestamptz} saklanır, ekranda İstanbul saatiyle gösterilir. */
     private static final ZoneId ISTANBUL = ZoneId.of("Europe/Istanbul");
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
     /** {@code 34ABC123} -> {@code 34 ABC 123} */
     public String plate(String stored) {
@@ -42,6 +45,16 @@ public class Formats {
     /** İstanbul saatiyle {@code 29.11.2026 14:05} */
     public String dateTime(Instant instant) {
         return instant == null ? "" : DATE_TIME.format(instant.atZone(ISTANBUL));
+    }
+
+    /** {@code 29.11.2026} */
+    public String date(LocalDate date) {
+        return date == null ? "" : DATE.format(date);
+    }
+
+    /** İstanbul saatiyle {@code 14:05} */
+    public String time(Instant instant) {
+        return instant == null ? "" : TIME.format(instant.atZone(ISTANBUL));
     }
 
     /** İşaretli adet: {@code +4}, {@code -2} */

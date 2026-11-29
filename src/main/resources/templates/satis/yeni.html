@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<!--/*
+  Yeni satış. Sepetin tamamı formun içindedir. Ürün ekleme, artı, eksi ve müşteri seçimi
+  düğmeleri formu /satis/yeni/guncelle adresine gönderir; sunucu formu değiştirip yeniden
+  çizer (htmx varsa yalnızca form, yoksa tam sayfa). Yalnızca "Kaydet" satışı yazar.
+*/-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Yeni satış', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-36">
+    <a th:href="@{/}" href="/" class="back-link">‹ Ana ekran</a>
+    <h1 class="text-xl font-bold">Yeni satış</h1>
+
+    <form id="satis-formu" th:fragment="form" th:action="@{/satis}" action="/satis" th:object="${form}" method="post"
+          novalidate class="group mt-3 space-y-6">
+        <input type="hidden" th:field="*{requestId}">
+
+        <!--/*
+          Formun ilk gönder düğmesi: bir alanda Enter'a basılınca tarayıcı bunu tetikler.
+          Böylece Enter satışı kaydetmez, yalnızca sepeti yeniden hesaplar.
+        */-->
+        <button type="submit" name="op" value="recalc" th:formaction="@{/satis/yeni/guncelle}" formnovalidate
+                th:hx-post="@{/satis/yeni/guncelle}" hx-target="#satis-formu" hx-swap="outerHTML"
+                class="sr-only" tabindex="-1" aria-hidden="true">Yeniden hesapla</button>
+
+        <p th:each="message : ${#fields.globalErrors()}" class="alert-error" role="alert" th:text="${message}">Hata</p>
+
+        <!--/* 1. Müşteri (isteğe bağlı; veresiyede zorunlu) */-->
+        <section>
+            <h2 class="section-title">Müşteri <span class="font-normal normal-case">(isteğe bağlı)</span></h2>
+
+            <!--/* Seçili müşteri */-->
+            <div th:if="${draft.customer != null}" class="card mt-2 flex items-center justify-between gap-3">
+                <input type="hidden" th:field="*{customerId}">
+                <input type="hidden" th:field="*{vehicleId}">
+                <div class="min-w-0">
+                    <p class="truncate font-semibold" th:text="${draft.customer.name}">Hasan Öztürk</p>
+                    <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                        <span th:if="${draft.customer.plate != null}" class="plate"
+                              th:text="${@fmt.plate(draft.customer.plate)}">34 ABC 123</span>
+                        <span th:if="${draft.customer.phone != null}"
+                              th:text="${@fmt.phone(draft.customer.phone)}">0532 111 22 33</span>
+                    </p>
+                </div>
+                <button type="submit" name="op" value="clear-customer" th:formaction="@{/satis/yeni/guncelle}"
+                        formnovalidate th:hx-post="@{/satis/yeni/guncelle}" hx-target="#satis-formu"
+                        hx-swap="outerHTML" class="btn-small shrink-0">Değiştir</button>
+            </div>
+
+            <!--/* Yeni müşteri: satışla birlikte kaydedilir */-->
+            <div th:if="${draft.customer == null and form.newCustomer}" class="card mt-2 space-y-3">
+                <input type="hidden" th:field="*{newCustomer}">
+                <div>
+                    <label for="newCustomerName" class="label">Ad soyad</label>
+                    <input type="text" th:field="*{newCustomerName}" class="input" th:errorclass="input-error"
+                           autocomplete="off" autocapitalize="words">
+                    <p th:if="${#fields.hasErrors('newCustomerName')}" th:errors="*{newCustomerName}" class="field-error">Hata</p>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="newCustomerPhone" class="label">Telefon</label>
+                        <input type="tel" th:field="*{newCustomerPhone}" class="input" th:errorclass="input-error"
+                               inputmode="tel" autocomplete="off" placeholder="05xx xxx xx xx">
+                    </div>
+                    <div>
+                        <label for="newPlate" class="label">Plaka</label>
+                        <input type="text" th:field="*{newPlate}" lang="en" class="input font-mono uppercase"
+                               th:errorclass="input-error" autocomplete="off" autocapitalize="characters"
+                               spellcheck="false" placeholder="34 ABC 123">
+                    </div>
+                </div>
+                <p th:if="${#fields.hasErrors('newCustomerPhone')}" th:errors="*{newCustomerPhone}" class="field-error">Hata</p>
+                <p th:if="${#fields.hasErrors('newPlate')}" th:errors="*{newPlate}" class="field-error">Hata</p>
+                <button type="submit" name="op" value="clear-customer" th:formaction="@{/satis/yeni/guncelle}"
+                        formnovalidate th:hx-post="@{/satis/yeni/guncelle}" hx-target="#satis-formu"
+                        hx-swap="outerHTML" class="btn-small">Vazgeç</button>
+            </div>
+
+            <!--/* Müşteri arama: plaka, ad ya da telefon */-->
+            <div th:if="${draft.customer == null and !form.newCustomer}" class="mt-2">
+                <label for="customerQuery" class="sr-only">Müşteri ara</label>
+                <input type="search" th:field="*{customerQuery}" lang="en" class="input"
+                       placeholder="Plaka, ad ya da telefon" autocomplete="off" autocapitalize="off"
+                       spellcheck="false" enterkeyhint="search"
+                       th:hx-get="@{/satis/yeni/musteriler}" hx-trigger="input changed delay:300ms, search"
+                       hx-target="#musteri-sonuclari" hx-swap="outerHTML">
+                <noscript>
+                    <button type="submit" name="op" value="search-customer" th:formaction="@{/satis/yeni/guncelle}"
+                            formnovalidate class="btn-secondary mt-2">Müşteri ara</button>
+                </noscript>
+
+                <div id="musteri-sonuclari" th:fragment="musteri-sonuclari" class="mt-2 space-y-2">
+                    <button th:each="hit : ${customerHits}" type="submit" name="op"
+                            th:value="${hit.vehicleId != null} ? |vehicle:${hit.vehicleId}| : |customer:${hit.customerId}|"
+                            th:formaction="@{/satis/yeni/guncelle}" formnovalidate
+                            th:hx-post="@{/satis/yeni/guncelle}" hx-target="#satis-formu" hx-swap="outerHTML"
+                            class="card flex min-h-14 w-full items-center justify-between gap-3 text-left active:bg-slate-50">
+                        <span class="flex min-w-0 flex-wrap items-center gap-2">
+                            <span th:if="${hit.plate != null}" class="plate" th:text="${@fmt.plate(hit.plate)}">34 ABC 123</span>
+                            <span class="font-semibold" th:text="${hit.name}">Hasan Öztürk</span>
+                        </span>
+                        <span th:if="${hit.vehicleId == null}" class="shrink-0 text-sm text-slate-500">araçsız seç</span>
+                    </button>
+                    <p th:if="${customerSearched == true and #lists.isEmpty(customerHits)}" class="text-sm text-slate-600">
+                        Kayıtlı müşteri bulunamadı. Yeni müşteri olarak ekleyebilirsiniz.
+                    </p>
+                </div>
+
+                <button type="submit" name="op" value="new-customer" th:formaction="@{/satis/yeni/guncelle}"
+                        formnovalidate th:hx-post="@{/satis/yeni/guncelle}" hx-target="#satis-formu"
+                        hx-swap="outerHTML" class="btn-secondary mt-2">Yeni müşteri</button>
+            </div>
+        </section>
+
+        <!--/* 2. Satılanlar */-->
+        <section>
+            <h2 class="section-title">Satılanlar</h2>
+
+            <ul th:unless="${form.lines.isEmpty()}" class="mt-2 space-y-2">
+                <li th:each="line, row : *{lines}" class="card" th:with="view=${draft.lines[row.index]}">
+                    <input type="hidden" th:field="*{lines[__${row.index}__].productId}">
+                    <div class="flex items-start justify-between gap-2">
+                        <p class="font-semibold" th:text="${view.name}">Lassa Snoways 4 205/55 R16 91H</p>
+                        <button type="submit" name="op" th:value="|remove:${row.index}|"
+                                th:formaction="@{/satis/yeni/guncelle}" formnovalidate
+                                th:hx-post="@{/satis/yeni/guncelle}" hx-target="#satis-formu" hx-swap="outerHTML"
+                                class="-mt-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-lg text-2xl leading-none text-slate-500 active:bg-slate-100"
+                                th:aria-label="|${view.name} satırını kaldır|">×</button>
+                    </div>
+
+                    <div class="mt-2 flex items-center gap-2">
+                        <button type="submit" name="op" th:value="|dec:${row.index}|"
+                                th:formaction="@{/satis/yeni/guncelle}" formnovalidate
+                                th:hx-post="@{/satis/yeni/guncelle}" hx-target="#satis-formu" hx-swap="outerHTML"
+                                class="qty-btn" aria-label="Adedi azalt">−</button>
+                        <input type="text" th:field="*{lines[__${row.index}__].quantity}"
+                               class="input w-16 px-1 text-center" th:errorclass="input-error" inputmode="numeric"
+                               autocomplete="off" aria-label="Adet"
+                               th:hx-post="@{/satis/yeni/guncelle}" hx-trigger="change" hx-target="#satis-formu"
+                               hx-swap="outerHTML" hx-vals='{"op": "recalc"}'>
+                        <button type="submit" name="op" th:value="|inc:${row.index}|"
+                                th:formaction="@{/satis/yeni/guncelle}" formnovalidate
+                                th:hx-post="@{/satis/yeni/guncelle}" hx-target="#satis-formu" hx-swap="outerHTML"
+                                class="qty-btn" aria-label="Adedi artır">+</button>
+                        <span class="text-slate-500" aria-hidden="true">×</span>
+                        <input type="text" th:field="*{lines[__${row.index}__].unitPrice}"
+                               class="input min-w-0 flex-1 text-right" th:errorclass="input-error" inputmode="decimal"
+                               autocomplete="off" aria-label="Birim fiyat (KDV dahil, TL)"
+                               th:hx-post="@{/satis/yeni/guncelle}" hx-trigger="change" hx-target="#satis-formu"
+                               hx-swap="outerHTML" hx-vals='{"op": "recalc"}'>
+                    </div>
+                    <p th:if="${#fields.hasErrors('lines[__${row.index}__].quantity')}"
+                       th:errors="*{lines[__${row.index}__].quantity}" class="field-error">Hata</p>
+                    <p th:if="${#fields.hasErrors('lines[__${row.index}__].unitPrice')}"
+                       th:errors="*{lines[__${row.index}__].unitPrice}" class="field-error">Hata</p>
+
+                    <div class="mt-2 flex items-center justify-between gap-2">
+                        <!--/* Stok yetmese de satış engellenmez; yalnızca uyarılır. */-->
+                        <span th:if="${view.insufficient}" class="badge badge-warning"
+                              th:text="|Stokta ${view.stock} var|">Stokta 2 var</span>
+                        <span th:unless="${view.insufficient}"></span>
+                        <span class="text-lg font-bold whitespace-nowrap"
+                              th:text="${view.lineTotal != null} ? ${@fmt.money(view.lineTotal)} : '—'">6.500,00 TL</span>
+                    </div>
+                </li>
+            </ul>
+            <p th:if="${form.lines.isEmpty()}" class="mt-2 text-sm text-slate-600">
+                Henüz ürün eklenmedi. Aşağıdaki kutudan arayıp ekleyin.
+            </p>
+
+            <label for="productQuery" class="sr-only">Ürün ya da hizmet ekle</label>
+            <input type="search" th:field="*{productQuery}" class="input mt-3"
+                   placeholder="Ürün ekle: ebat, marka ya da ad" autocomplete="off" autocapitalize="off"
+                   spellcheck="false" enterkeyhint="search"
+                   th:hx-get="@{/satis/yeni/urunler}" hx-trigger="input changed delay:300ms, search"
+                   hx-target="#urun-sonuclari" hx-swap="outerHTML">
+            <noscript>
+                <button type="submit" name="op" value="search-product" th:formaction="@{/satis/yeni/guncelle}"
+                        formnovalidate class="btn-secondary mt-2">Ürün ara</button>
+            </noscript>
+
+            <div id="urun-sonuclari" th:fragment="urun-sonuclari" class="mt-2 space-y-2">
+                <button th:each="hit : ${productHits}" type="submit" name="op" th:value="|add:${hit.id}|"
+                        th:formaction="@{/satis/yeni/guncelle}" formnovalidate
+                        th:hx-post="@{/satis/yeni/guncelle}" hx-target="#satis-formu" hx-swap="outerHTML"
+                        class="card block w-full text-left active:bg-slate-50">
+                    <span class="flex items-start justify-between gap-3">
+                        <span class="font-semibold" th:text="${hit.name}">Lassa Snoways 4 205/55 R16 91H</span>
+                        <span class="shrink-0 font-semibold whitespace-nowrap"
+                              th:text="${@fmt.money(hit.salePriceGross)}">3.250,00 TL</span>
+                    </span>
+                    <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+                        <span th:if="${hit.season != null}" class="badge" th:text="${hit.season.label()}">Kış</span>
+                        <span th:if="${!hit.tracksStock}" class="badge">Hizmet</span>
+                        <span th:if="${hit.tracksStock}" th:text="|${hit.quantity} adet|">12 adet</span>
+                        <span th:if="${hit.shelfCode != null}" th:text="|Raf ${hit.shelfCode}|">Raf A1</span>
+                    </span>
+                </button>
+                <p th:if="${productSearched == true and #lists.isEmpty(productHits)}" class="text-sm text-slate-600">
+                    Ürün bulunamadı. Yazımı kontrol edin; ürün kayıtlı değilse önce Stok ekranından ekleyin.
+                </p>
+            </div>
+        </section>
+
+        <!--/* 3. Ödeme */-->
+        <section>
+            <h2 class="section-title">Ödeme</h2>
+            <div class="mt-2 grid grid-cols-2 gap-2">
+                <label class="choice"><input type="radio" th:field="*{payment}" id="pay-cash" value="CASH" class="sr-only">Nakit</label>
+                <label class="choice"><input type="radio" th:field="*{payment}" id="pay-card" value="CARD" class="sr-only">Kart</label>
+                <label class="choice"><input type="radio" th:field="*{payment}" id="pay-transfer" value="TRANSFER" class="sr-only">Havale</label>
+                <label class="choice"><input type="radio" th:field="*{payment}" id="pay-credit" value="CREDIT" class="sr-only">Veresiye</label>
+            </div>
+            <p th:if="${#fields.hasErrors('payment')}" th:errors="*{payment}" class="field-error">Hata</p>
+
+            <!--/* Yalnızca "Veresiye" seçiliyken görünür. */-->
+            <div class="card mt-2 hidden space-y-3 group-has-[#pay-credit:checked]:block">
+                <div>
+                    <label for="paidNow" class="label">Şimdi alınan <span class="font-normal text-slate-500">(isteğe bağlı, TL)</span></label>
+                    <input type="text" th:field="*{paidNow}" class="input" th:errorclass="input-error"
+                           inputmode="decimal" autocomplete="off" placeholder="0">
+                    <p th:if="${#fields.hasErrors('paidNow')}" th:errors="*{paidNow}" class="field-error">Hata</p>
+                </div>
+                <fieldset>
+                    <legend class="label">Alınan tutarın yöntemi</legend>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="choice"><input type="radio" th:field="*{paidNowMethod}" value="CASH" class="sr-only">Nakit</label>
+                        <label class="choice"><input type="radio" th:field="*{paidNowMethod}" value="CARD" class="sr-only">Kart</label>
+                        <label class="choice"><input type="radio" th:field="*{paidNowMethod}" value="TRANSFER" class="sr-only">Havale</label>
+                    </div>
+                    <p th:if="${#fields.hasErrors('paidNowMethod')}" th:errors="*{paidNowMethod}" class="field-error">Hata</p>
+                </fieldset>
+                <p class="field-hint">Kalan tutar müşterinin veresiye borcuna yazılır.</p>
+            </div>
+        </section>
+
+        <details class="card" th:open="${form.note != null or #fields.hasErrors('note')}">
+            <summary class="flex min-h-11 cursor-pointer items-center font-medium">Not ekle</summary>
+            <div class="mt-3">
+                <label for="note" class="sr-only">Not</label>
+                <textarea th:field="*{note}" class="textarea" th:errorclass="input-error" rows="2"></textarea>
+                <p th:if="${#fields.hasErrors('note')}" th:errors="*{note}" class="field-error">Hata</p>
+            </div>
+        </details>
+
+        <!--/* Alt çubuk: toplam ve tek ana işlem */-->
+        <div class="bottom-bar">
+            <div class="mx-auto flex max-w-xl items-center gap-3">
+                <div class="min-w-0 flex-1">
+                    <p class="text-xs text-slate-500">Toplam (KDV dahil)</p>
+                    <p class="truncate text-xl font-bold"
+                       th:text="${draft.totals != null} ? ${@fmt.money(draft.totals.totalGross)} : '—'">6.650,00 TL</p>
+                </div>
+                <button type="submit" class="btn-primary w-auto flex-1">Kaydet</button>
+            </div>
+        </div>
+    </form>
+</main>
+</body>
+</html>

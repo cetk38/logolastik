@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<!--/* Fiş sayfası: satışın ayrıntısı. Yazdırılınca yalnızca fiş kutusu basılır. */-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(|Satış ${sale.saleNo}|, ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-8 print:max-w-none print:p-0">
+    <a th:href="@{/satislar}" href="/satislar" class="back-link print:hidden">‹ Satışlar</a>
+
+    <div th:if="${sale.cancelled}" class="alert-error mt-2" role="status">
+        <p class="font-semibold">Bu satış iptal edildi.</p>
+        <p class="mt-1">
+            <span th:text="${@fmt.dateTime(sale.cancelledAt)}">29.11.2026 15:10</span>
+            · <span th:text="${sale.cancelledByName}">Ahmet Yılmaz</span>
+        </p>
+        <p class="mt-1 whitespace-pre-line" th:text="|Neden: ${sale.cancelReason}|">Neden: Müşteri vazgeçti</p>
+    </div>
+
+    <article class="card mt-3 print:border-0 print:p-0">
+        <header class="text-center">
+            <p class="text-lg font-bold" th:text="${shop != null} ? ${shop.name} : ''">Örnek Lastik A</p>
+            <p class="mt-1 text-sm text-slate-600">
+                Satış no: <span class="font-semibold text-slate-900" th:text="${sale.saleNo}">12</span>
+                · <span th:text="${@fmt.dateTime(sale.createdAt)}">29.11.2026 14:05</span>
+            </p>
+            <p th:if="${sale.cancelled}" class="mt-1 font-bold text-red-700">İPTAL EDİLDİ</p>
+        </header>
+
+        <p th:if="${sale.customerName != null or sale.plate != null}"
+           class="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3 text-sm">
+            <span class="text-slate-500">Müşteri:</span>
+            <a th:if="${sale.customerId != null}" th:href="@{/musteriler/{id}(id=${sale.customerId})}" href="#"
+               class="inline-flex min-h-11 items-center font-semibold underline print:min-h-0 print:no-underline"
+               th:text="${sale.customerName}">Hasan Öztürk</a>
+            <span th:if="${sale.plate != null}" class="plate" th:text="${@fmt.plate(sale.plate)}">34 ABC 123</span>
+        </p>
+
+        <ul class="mt-3 divide-y divide-slate-200 border-y border-slate-200">
+            <li th:each="line : ${sale.lines}" class="flex items-start justify-between gap-3 py-2">
+                <span class="min-w-0">
+                    <span class="block font-medium" th:text="${line.description}">Lassa Snoways 4 205/55 R16 91H</span>
+                    <span class="block text-sm text-slate-600">
+                        <span th:text="${line.quantity}">2</span> ×
+                        <span th:text="${@fmt.money(line.unitPriceGross)}">3.250,00 TL</span>
+                    </span>
+                </span>
+                <span class="shrink-0 font-semibold whitespace-nowrap"
+                      th:text="${@fmt.money(line.lineTotalGross)}">6.500,00 TL</span>
+            </li>
+        </ul>
+
+        <dl class="mt-3 space-y-1">
+            <div class="flex items-baseline justify-between gap-3">
+                <dt class="font-semibold">Toplam (KDV dahil)</dt>
+                <dd class="text-2xl font-bold whitespace-nowrap" th:text="${@fmt.money(sale.totalGross)}">6.650,00 TL</dd>
+            </div>
+            <div class="flex items-baseline justify-between gap-3 text-sm text-slate-600">
+                <dt>KDV</dt>
+                <dd class="whitespace-nowrap" th:text="${@fmt.money(sale.totalVat)}">1.108,33 TL</dd>
+            </div>
+            <div class="flex items-baseline justify-between gap-3">
+                <dt>Ödeme</dt>
+                <dd class="font-semibold" th:text="${sale.payment.label}">Nakit</dd>
+            </div>
+            <!--/* Veresiye: satış anında alınan ve sonraya kalan */-->
+            <div th:if="${sale.payment.credit() and sale.payment.paid.signum() > 0}"
+                 class="flex items-baseline justify-between gap-3">
+                <dt>Alınan</dt>
+                <dd class="whitespace-nowrap" th:text="${@fmt.money(sale.payment.paid)}">1.000,00 TL</dd>
+            </div>
+            <div th:if="${sale.payment.credit()}" class="flex items-baseline justify-between gap-3">
+                <dt>Kalan</dt>
+                <dd class="font-semibold whitespace-nowrap" th:text="${@fmt.money(sale.payment.remaining)}">5.650,00 TL</dd>
+            </div>
+        </dl>
+
+        <p th:if="${sale.note != null}" class="mt-3 border-t border-slate-200 pt-3 text-sm whitespace-pre-line text-slate-700"
+           th:text="${sale.note}">Not</p>
+
+        <p class="mt-3 text-center text-xs text-slate-500">
+            Bilgi fişidir, mali belge değildir.
+            <span class="print:hidden">· Kaydeden: <span th:text="${sale.createdByName}">Mehmet Kaya</span></span>
+        </p>
+    </article>
+
+    <!--/* "WhatsApp'ta paylaş" 390 px'te tek satıra sığsın diye sütunlar eşit değil. */-->
+    <div class="mt-4 grid grid-cols-[2fr_3fr] gap-2 print:hidden">
+        <button type="button" data-print class="btn-secondary">Yazdır</button>
+        <a th:href="${sale.whatsappUrl}" href="https://wa.me/" target="_blank" rel="noopener"
+           class="btn-secondary">WhatsApp'ta paylaş</a>
+    </div>
+
+    <a th:href="@{/satis/yeni}" href="/satis/yeni" class="btn-primary mt-3 print:hidden">Yeni satış</a>
+
+    <!--/* İptal yalnızca dükkân sahibinindir; yetki sunucuda da denetlenir. */-->
+    <p th:if="${owner and !sale.cancelled}" class="mt-6 text-center print:hidden">
+        <a th:href="@{/satislar/{id}/iptal(id=${sale.id})}" href="#"
+           class="inline-flex min-h-11 items-center font-semibold text-red-700 underline">Satışı iptal et</a>
+    </p>
+</main>
+</body>
+</html>

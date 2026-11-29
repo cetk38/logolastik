@@ -20,7 +20,7 @@
 <body class="min-h-dvh bg-slate-100 text-slate-900 antialiased"
       th:attr="hx-headers=${_csrf != null} ? |{&quot;${_csrf.headerName}&quot;: &quot;${_csrf.token}&quot;}|">
 
-<header sec:authorize="isAuthenticated()" class="sticky top-0 z-20 bg-slate-900 text-white">
+<header sec:authorize="isAuthenticated()" class="sticky top-0 z-20 bg-slate-900 text-white print:hidden">
     <div class="mx-auto flex max-w-xl items-center justify-between gap-3 px-4">
         <a th:href="@{/}" href="/" class="flex min-h-14 min-w-0 items-center text-lg font-semibold">
             <span class="truncate" th:text="${shop != null} ? ${shop.name} : ${@brand.name}">Dükkân adı</span>
@@ -45,6 +45,8 @@
                 <nav sec:authorize="hasAnyRole('OWNER', 'STAFF')" class="border-b border-slate-200 py-2">
                     <a th:href="@{/musteriler}" href="/musteriler"
                        class="flex min-h-11 items-center rounded-lg px-3 font-medium active:bg-slate-100">Müşteriler</a>
+                    <a th:href="@{/satislar}" href="/satislar"
+                       class="flex min-h-11 items-center rounded-lg px-3 font-medium active:bg-slate-100">Satışlar</a>
                     <a th:href="@{/stok}" href="/stok"
                        class="flex min-h-11 items-center rounded-lg px-3 font-medium active:bg-slate-100">Stok</a>
                 </nav>
@@ -60,7 +62,7 @@
 </header>
 
 <!--/* Kayıttan sonra bir kez gösterilen bildirim (ör. "Müşteri kaydedildi."). */-->
-<div th:if="${notice != null}" class="mx-auto max-w-xl px-4 pt-4">
+<div th:if="${notice != null}" class="mx-auto max-w-xl px-4 pt-4 print:hidden">
     <p role="status" class="alert-success" th:text="${notice}">Kaydedildi.</p>
 </div>
 

@@ -11,6 +11,13 @@ document.addEventListener("submit", (event) => {
   form.dataset.submitting = "true";
 });
 
+// "Yazdır" düğmeleri (data-print): tarayıcının yazdırma penceresini açar.
+document.addEventListener("click", (event) => {
+  if (event.target instanceof Element && event.target.closest("[data-print]")) {
+    window.print();
+  }
+});
+
 // Geri tuşuyla dönülen sayfada form yeniden gönderilebilsin.
 window.addEventListener("pageshow", () => {
   document.querySelectorAll("form[data-submitting]").forEach((form) => {

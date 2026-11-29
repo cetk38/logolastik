@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Satışlar', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-4 pb-28">
+    <h1 class="text-xl font-bold">Satışlar</h1>
+
+    <!--/* Gün seçimi: önceki ve sonraki gün; gelecek günlere gidilmez. */-->
+    <nav class="mt-3 flex items-center justify-between gap-2" aria-label="Gün seçimi">
+        <a th:href="@{/satislar(gun=${previousDay})}" href="#" class="btn-small">‹ Önceki</a>
+        <p class="text-center font-semibold">
+            <span th:text="${@fmt.date(date)}">29.11.2026</span>
+            <span th:if="${isToday}" class="block text-xs font-normal text-slate-500">Bugün</span>
+        </p>
+        <a th:if="${nextDay != null}" th:href="@{/satislar(gun=${nextDay})}" href="#" class="btn-small">Sonraki ›</a>
+        <span th:if="${nextDay == null}" class="btn-small invisible" aria-hidden="true">Sonraki ›</span>
+    </nav>
+
+    <p th:unless="${rows.isEmpty()}" class="card mt-3 flex items-baseline justify-between gap-3">
+        <span><span class="font-semibold" th:text="${completedCount}">5</span> satış</span>
+        <span class="text-xl font-bold whitespace-nowrap" th:text="${@fmt.money(completedTotal)}">12.450,00 TL</span>
+    </p>
+
+    <ul th:unless="${rows.isEmpty()}" class="mt-3 space-y-2">
+        <li th:each="row : ${rows}">
+            <a th:href="@{/satislar/{id}(id=${row.id})}" href="#" class="card block active:bg-slate-50"
+               th:classappend="${row.cancelled} ? 'opacity-60'">
+                <span class="flex items-start justify-between gap-3">
+                    <span class="font-semibold">
+                        No <span th:text="${row.saleNo}">12</span>
+                        <span class="font-normal text-slate-500">· <span th:text="${@fmt.time(row.createdAt)}">14:05</span></span>
+                    </span>
+                    <span class="shrink-0 font-semibold whitespace-nowrap"
+                          th:classappend="${row.cancelled} ? 'line-through'"
+                          th:text="${@fmt.money(row.totalGross)}">6.650,00 TL</span>
+                </span>
+                <span class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+                    <span th:if="${row.cancelled}" class="badge badge-warning">iptal</span>
+                    <span class="badge" th:classappend="${row.payment.credit()} ? 'badge-warning'"
+                          th:text="${row.payment.label}">Nakit</span>
+                    <span th:if="${row.plate != null}" class="plate" th:text="${@fmt.plate(row.plate)}">34 ABC 123</span>
+                    <span th:if="${row.customerName != null}" th:text="${row.customerName}">Hasan Öztürk</span>
+                </span>
+            </a>
+        </li>
+    </ul>
+
+    <p th:if="${rows.isEmpty()}" class="card mt-3 text-slate-600">
+        Bu gün için kayıtlı satış yok.
+    </p>
+
+    <div class="bottom-bar">
+        <div class="mx-auto max-w-xl">
+            <a th:href="@{/satis/yeni}" href="/satis/yeni" class="btn-primary">Yeni satış</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

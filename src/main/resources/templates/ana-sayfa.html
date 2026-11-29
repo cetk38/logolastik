@@ -10,9 +10,11 @@
 
     <!--/* Dört ana işlem. Her biri kendi adımında açılacak; o zamana kadar pasif durur. */-->
     <ul class="mt-5 grid grid-cols-2 gap-3">
-        <li class="tile tile-disabled" aria-disabled="true">
-            <span class="text-lg font-semibold">Yeni satış</span>
-            <span class="text-sm">Yakında</span>
+        <li>
+            <a th:href="@{/satis/yeni}" href="/satis/yeni" class="tile active:bg-slate-50">
+                <span class="text-lg font-semibold">Yeni satış</span>
+                <span class="text-sm text-slate-500">Nakit, kart, havale, veresiye</span>
+            </a>
         </li>
         <li class="tile tile-disabled" aria-disabled="true">
             <span class="text-lg font-semibold">Lastik oteli</span>

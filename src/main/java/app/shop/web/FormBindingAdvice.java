@@ -1,10 +1,16 @@
 package app.shop.web;
 
 import java.beans.PropertyEditorSupport;
+import java.io.IOException;
 import java.util.regex.Pattern;
 
+import jakarta.servlet.http.HttpServletResponse;
+
+import org.springframework.beans.InvalidPropertyException;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.InitBinder;
 
 /**
@@ -35,6 +41,15 @@ class FormBindingAdvice {
                 return value == null ? "" : value.toString();
             }
         });
+    }
+
+    /**
+     * Elle bozulmuş form: alan adı forma bağlanamıyor (ör. olmayan liste dizini,
+     * {@code lines[1000].productId}). Sunucu hatası değil, geçersiz istektir (400).
+     */
+    @ExceptionHandler(InvalidPropertyException.class)
+    void malformedForm(HttpServletResponse response) throws IOException {
+        response.sendError(HttpStatus.BAD_REQUEST.value());
     }
 
     static String clean(String text) {

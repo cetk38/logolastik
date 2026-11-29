@@ -3,6 +3,8 @@ package app.shop.tenancy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -11,10 +13,15 @@ import java.util.regex.Pattern;
 import app.shop.customer.CustomerData;
 import app.shop.customer.CustomerService;
 import app.shop.customer.CustomerType;
+import app.shop.payment.PaymentMethod;
+import app.shop.payment.PaymentService;
 import app.shop.product.ProductData;
 import app.shop.product.ProductKind;
 import app.shop.product.ProductService;
 import app.shop.product.StockService;
+import app.shop.sale.NewSale;
+import app.shop.sale.SalePayment;
+import app.shop.sale.SaleService;
 import app.shop.support.Fixtures;
 import app.shop.support.Fixtures.Shop;
 import app.shop.support.IntegrationTest;
@@ -26,6 +33,8 @@ import app.shop.tire.TireSize;
 import app.shop.vehicle.VehicleData;
 import app.shop.vehicle.VehicleService;
 import app.shop.web.customers.CustomerDirectory;
+import app.shop.web.sales.SaleCheckout;
+import app.shop.web.sales.SaleViews;
 import app.shop.web.stock.StockCatalog;
 import app.shop.web.stock.StockQuery;
 
@@ -41,7 +50,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 class TenantFilterSqlTest extends IntegrationTest {
 
     /** İş verisi tutan tablolar. Yeni bir iş tablosu eklendiğinde buraya da eklenir. */
-    private static final String BUSINESS_TABLES = "customer|vehicle|product|tire_spec|stock_movement";
+    private static final String BUSINESS_TABLES = "customer|vehicle|product|tire_spec|stock_movement"
+            + "|sale|sale_item|payment|tenant_counter";
     private static final Pattern TABLE_REFERENCE = Pattern
             .compile("\\b(?:from|join)\\s+(?:" + BUSINESS_TABLES + ")\\b");
     private static final Pattern BUSINESS_TABLE = Pattern.compile("\\b(?:" + BUSINESS_TABLES + ")\\b");
@@ -67,6 +77,18 @@ class TenantFilterSqlTest extends IntegrationTest {
 
     @Autowired
     StockService stock;
+
+    @Autowired
+    SaleService sales;
+
+    @Autowired
+    SaleCheckout checkout;
+
+    @Autowired
+    SaleViews saleViews;
+
+    @Autowired
+    PaymentService payments;
 
     @Autowired
     Fixtures fixtures;
@@ -129,6 +151,34 @@ class TenantFilterSqlTest extends IntegrationTest {
                 catalog.search(new StockCatalog.Criteria(StockQuery.parse(text), null, null, false, false));
             }
             catalog.search(new StockCatalog.Criteria(StockQuery.parse(""), ProductKind.TIRE, Season.WINTER, true, true));
+
+            // Satış: satış, satırlar, tahsilat, satış hareketi, iptal ve ekran sorguları
+            UUID saleRequest = UUID.randomUUID();
+            List<NewSale.Line> lines = List.of(new NewSale.Line(tire, 2, new BigDecimal("3900")),
+                    new NewSale.Line(service, 1, new BigDecimal("150")));
+            long paidSale = sales.create(new NewSale(first, null, lines, new SalePayment.Paid(PaymentMethod.CASH),
+                    "not", saleRequest), shop.ownerId()).saleId();
+            // Tekrar koruması sorgusu
+            sales.create(new NewSale(first, null, lines, new SalePayment.Paid(PaymentMethod.CASH), "not", saleRequest),
+                    shop.ownerId());
+            long creditSale = checkout.register(new SaleCheckout.Checkout(null, vehicleId, null, lines,
+                    new SalePayment.Credit(new BigDecimal("1000"), PaymentMethod.CARD), null, UUID.randomUUID()),
+                    shop.ownerId()).saleId();
+            checkout.register(new SaleCheckout.Checkout(null, null,
+                    new SaleCheckout.NewCustomer(
+                            new CustomerData("Satışla Gelen", "5339998877", CustomerType.INDIVIDUAL, null, null),
+                            new VehicleData("35SAT35", null, null, null)),
+                    lines, new SalePayment.Credit(BigDecimal.ZERO, null), null, UUID.randomUUID()), shop.ownerId());
+            sales.get(paidSale);
+            sales.items(paidSale);
+            sales.findByRequestId(saleRequest);
+            payments.forSale(paidSale);
+            payments.forSales(List.of(paidSale, creditSale));
+            saleViews.detail(creditSale);
+            saleViews.between(Instant.now().minus(1, ChronoUnit.DAYS), Instant.now().plus(1, ChronoUnit.DAYS));
+            sales.cancel(paidSale, "Müşteri vazgeçti", shop.ownerId());
+            sales.cancel(paidSale, "İkinci kez", shop.ownerId());
+            saleViews.detail(paidSale);
         }));
 
         List<String> onBusinessTables = statements.stream()
@@ -149,7 +199,17 @@ class TenantFilterSqlTest extends IntegrationTest {
         assertThat(onBusinessTables).anyMatch(statement -> statement.startsWith("update tire_spec"));
         assertThat(onBusinessTables).anyMatch(statement -> statement.contains("from tire_spec"));
         assertThat(onBusinessTables).anyMatch(statement -> statement.contains("from stock_movement"));
-        assertThat(onBusinessTables).hasSizeGreaterThan(40);
+        assertThat(onBusinessTables).anyMatch(statement -> statement.startsWith("insert into sale "));
+        assertThat(onBusinessTables).anyMatch(statement -> statement.startsWith("insert into sale_item"));
+        assertThat(onBusinessTables).anyMatch(statement -> statement.startsWith("insert into payment"));
+        assertThat(onBusinessTables).anyMatch(statement -> statement.startsWith("update sale "));
+        assertThat(onBusinessTables).anyMatch(statement -> statement.startsWith("update payment"));
+        assertThat(onBusinessTables).anyMatch(statement -> statement.contains("from sale "));
+        assertThat(onBusinessTables).anyMatch(statement -> statement.contains("from sale_item"));
+        assertThat(onBusinessTables).anyMatch(statement -> statement.contains("from payment"));
+        // İptaldeki kilitli okuma da kiracıyla sınırlı olmalı (aşağıdaki genel denetimden geçer).
+        assertThat(onBusinessTables).anyMatch(statement -> statement.contains("from sale ") && statement.contains("for "));
+        assertThat(onBusinessTables).hasSizeGreaterThan(70);
 
         for (String statement : onBusinessTables) {
             if (statement.startsWith("insert")) {
