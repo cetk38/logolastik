@@ -1,7 +1,16 @@
 package app.shop.config;
 
+import java.io.IOException;
+import java.time.Instant;
+
+import app.shop.auth.AppUserPrincipal;
 import app.shop.auth.Role;
+import app.shop.user.AppUserRepository;
 import app.shop.web.Htmx;
+
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,10 +18,12 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 
 @Configuration(proxyBeanMethods = false)
@@ -22,7 +33,7 @@ class SecurityConfig {
     private static final String LOGIN_PAGE = "/giris";
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, AppUserRepository users) throws Exception {
         // Girişten sonra dönülecek sayfa. Yalnızca gerçek sayfa istekleri saklanır: htmx
         // parçası ya da form gönderimi saklanırsa kullanıcı girişten sonra yarım bir
         // sayfaya düşer. Adres çubuğunda "?continue" de kalmasın.
@@ -31,6 +42,20 @@ class SecurityConfig {
         requestCache.setRequestMatcher(request -> HttpMethod.GET.matches(request.getMethod())
                 && !Htmx.isHtmxRequest(request));
         LoginUrlAuthenticationEntryPoint loginPage = new LoginUrlAuthenticationEntryPoint(LOGIN_PAGE);
+
+        // Başarılı girişte son giriş zamanı yazılır (platform yönetimindeki "son giriş"),
+        // sonra kullanıcı kaldığı sayfaya döner.
+        SavedRequestAwareAuthenticationSuccessHandler afterLogin = new SavedRequestAwareAuthenticationSuccessHandler() {
+            @Override
+            public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
+                    Authentication authentication) throws ServletException, IOException {
+                if (authentication.getPrincipal() instanceof AppUserPrincipal user) {
+                    users.recordLogin(user.id(), Instant.now());
+                }
+                super.onAuthenticationSuccess(request, response, authentication);
+            }
+        };
+        afterLogin.setRequestCache(requestCache);
 
         http
                 .requestCache(cache -> cache.requestCache(requestCache))
@@ -52,12 +77,15 @@ class SecurityConfig {
                         // Ana adres herkese açık değil ama role göre yönlendirir (bkz. HomeController).
                         .requestMatchers("/").authenticated()
                         .requestMatchers("/yonetim/**").hasRole(Role.PLATFORM_ADMIN.name())
+                        // Kendi parolasını her kullanıcı değiştirir (platform yöneticisi dahil).
+                        .requestMatchers("/parola").authenticated()
                         // Dükkân ekranları: platform yöneticisi dükkânların iş verisini görmez.
                         .anyRequest().hasAnyRole(Role.OWNER.name(), Role.STAFF.name()))
                 .formLogin(login -> login
                         .loginPage(LOGIN_PAGE)
                         .usernameParameter("phone")
                         .passwordParameter("password")
+                        .successHandler(afterLogin)
                         // Hangi alanın yanlış olduğu söylenmez: her hata aynı adrese döner.
                         .failureUrl("/giris?hata"))
                 .logout(logout -> logout

@@ -46,6 +46,10 @@ public class AppUser {
     @Column(nullable = false)
     private boolean active = true;
 
+    /** Son başarılı giriş; yalnızca girişte {@link AppUserRepository#recordLogin} ile yazılır. */
+    @Column(name = "last_login_at", insertable = false, updatable = false)
+    private Instant lastLoginAt;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -94,6 +98,15 @@ public class AppUser {
 
     public Role getRole() {
         return role;
+    }
+
+    /** @param passwordHash BCrypt özeti; düz parola hiçbir yerde saklanmaz */
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    public Instant getLastLoginAt() {
+        return lastLoginAt;
     }
 
     public boolean isActive() {
