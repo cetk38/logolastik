@@ -14,6 +14,8 @@ services:
     volumes:
       - db-data:/var/lib/postgresql
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+      # Yedekten geri yükleme betiği (bkz. docker/backup/geri-yukle.sh).
+      - ./docker/postgres/geri-yukle:/geri-yukle:ro
     ports:
       # Yalnızca bu makineden erişilir (./mvnw spring-boot:run için).
       - "127.0.0.1:${DB_PORT:-5432}:5432"

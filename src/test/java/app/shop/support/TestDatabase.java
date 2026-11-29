@@ -27,6 +27,11 @@ public final class TestDatabase {
         return CONTAINER.getJdbcUrl();
     }
 
+    /** Kapsayıcının kendisi (ör. yedek ve geri yükleme betiklerini içinde çalıştırmak için). */
+    public static PostgreSQLContainer container() {
+        return CONTAINER;
+    }
+
     private static PostgreSQLContainer start() {
         PostgreSQLContainer container = new PostgreSQLContainer(DockerImageName.parse("postgres:18"))
                 .withDatabaseName("shop_test")

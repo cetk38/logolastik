@@ -1,0 +1,61 @@
+# Canlı ortam eki. Kullanım (proje kökünde):
+#
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+#
+# Farklar: veritabanı ve uygulama dışarıya kapalı; tek kapı HTTPS'i sağlayan Caddy (80, 443);
+# her gece veritabanı yedeği; günlük dosyaları sınırlı. Ayrıntı: README.
+
+x-gunluk: &gunluk
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  db:
+    <<: *gunluk
+    # Canlıda veritabanı yalnızca kapsayıcı ağından erişilir.
+    ports: !reset []
+
+  app:
+    <<: *gunluk
+    # Uygulama yalnızca Caddy'den erişilir; X-Forwarded-* başlıklarına bu yüzden güvenilir.
+    ports: !reset []
+
+  caddy:
+    <<: *gunluk
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN .env dosyasında tanımlı olmalı}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  backup:
+    <<: *gunluk
+    image: postgres:18
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      TZ: Europe/Istanbul
+    entrypoint: ["/scripts/yedek.sh"]
+    volumes:
+      - ./docker/backup:/scripts:ro
+      - ./yedekler:/yedekler
+
+volumes:
+  caddy-data:
+  caddy-config:

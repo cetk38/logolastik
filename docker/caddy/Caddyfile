@@ -1,0 +1,7 @@
+# Canlı ortamın HTTPS kapısı. Alan adı .env'deki APP_DOMAIN'dir; Caddy sertifikayı
+# Let's Encrypt'ten kendisi alır ve yeniler. Gelen istekleri uygulamaya iletir ve
+# X-Forwarded-* başlıklarını ekler (uygulama istemcinin IP'sini ve HTTPS'i buradan görür).
+{$APP_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8080
+}
