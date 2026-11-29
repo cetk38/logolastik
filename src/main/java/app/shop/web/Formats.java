@@ -63,6 +63,11 @@ public class Formats {
         return date == null ? "" : DATE.format(date);
     }
 
+    /** İstanbul saatiyle gün: {@code 29.11.2026} */
+    public String day(Instant instant) {
+        return instant == null ? "" : date(instant.atZone(ISTANBUL).toLocalDate());
+    }
+
     /** İstanbul saatiyle {@code 14:05} */
     public String time(Instant instant) {
         return instant == null ? "" : TIME.format(instant.atZone(ISTANBUL));

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Emaneti düzenle', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-28">
+    <a th:href="@{/lastik-oteli/{id}(id=${storage.id})}" href="#" class="back-link">‹ Emanet <span
+            th:text="${storage.storageNo}">12</span></a>
+    <h1 class="text-xl font-bold">Emaneti düzenle</h1>
+
+    <!--/* Müşteri, araç ve etiket değişmez; yalnızca emanetin bilgileri düzeltilir. */-->
+    <p class="card mt-3 flex flex-wrap items-center gap-2">
+        <span class="plate plate-lg" th:text="${@fmt.plate(storage.plate)}">34 ABC 123</span>
+        <span class="font-semibold" th:text="${storage.customerName}">Hasan Öztürk</span>
+    </p>
+
+    <form id="duzenle-formu" th:action="@{/lastik-oteli/{id}(id=${storage.id})}" action="#" th:object="${form}" method="post"
+          novalidate class="mt-4">
+        <div th:replace="~{lastik-oteli/alanlar :: alanlar(${storage.id})}"></div>
+        <div class="bottom-bar">
+            <div class="mx-auto max-w-xl">
+                <button type="submit" class="btn-primary">Kaydet</button>
+            </div>
+        </div>
+    </form>
+</main>
+</body>
+</html>

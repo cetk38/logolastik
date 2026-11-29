@@ -8,6 +8,7 @@ import app.shop.common.PhoneNumbers;
 import app.shop.customer.Customer;
 import app.shop.customer.CustomerService;
 import app.shop.ledger.LedgerService;
+import app.shop.web.tirehotel.StorageViews;
 import app.shop.vehicle.PlateAlreadyRegisteredException;
 import app.shop.vehicle.VehicleService;
 import app.shop.web.Htmx;
@@ -37,14 +38,16 @@ class CustomerController {
     private final VehicleService vehicles;
     private final PlateConflicts plateConflicts;
     private final LedgerService ledger;
+    private final StorageViews storages;
 
     CustomerController(CustomerDirectory directory, CustomerService customers, VehicleService vehicles,
-            PlateConflicts plateConflicts, LedgerService ledger) {
+            PlateConflicts plateConflicts, LedgerService ledger, StorageViews storages) {
         this.directory = directory;
         this.customers = customers;
         this.vehicles = vehicles;
         this.plateConflicts = plateConflicts;
         this.ledger = ledger;
+        this.storages = storages;
     }
 
     @GetMapping
@@ -85,6 +88,7 @@ class CustomerController {
         model.addAttribute("customer", customers.get(id));
         model.addAttribute("vehicles", vehicles.listForCustomer(id));
         model.addAttribute("account", ledger.statement(id, LedgerService.STATEMENT_LIMIT));
+        model.addAttribute("storedTires", storages.storedForCustomer(id));
         // Tahsilat iptali yalnızca dükkân sahibinindir; yetki sunucuda da denetlenir.
         model.addAttribute("owner", user.role() == Role.OWNER);
         return "musteriler/ayrinti";

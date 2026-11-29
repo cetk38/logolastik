@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!--/*
+  Yeni emanet. Müşteri ve araç seçimi formun içindedir (fragments/musteri-secimi). Seçim
+  düğmeleri formu /lastik-oteli/yeni/guncelle adresine gönderir; sunucu formu değiştirip
+  yeniden çizer (htmx varsa yalnızca form, yoksa tam sayfa). Yalnızca "Kaydet" emaneti yazar.
+*/-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Yeni emanet', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-28">
+    <a th:href="@{/lastik-oteli}" href="/lastik-oteli" class="back-link">‹ Lastik oteli</a>
+    <h1 class="text-xl font-bold">Yeni emanet</h1>
+
+    <form id="emanet-formu" th:fragment="form" th:action="@{/lastik-oteli}" action="/lastik-oteli"
+          th:object="${form}" method="post" novalidate class="mt-3 space-y-6">
+        <input type="hidden" th:field="*{requestId}">
+
+        <!--/*
+          Formun ilk gönder düğmesi: bir alanda Enter'a basılınca tarayıcı bunu tetikler.
+          Böylece Enter emaneti kaydetmez, yalnızca formu yeniden çizer.
+        */-->
+        <button type="submit" name="op" value="recalc" th:formaction="@{/lastik-oteli/yeni/guncelle}" formnovalidate
+                th:hx-post="@{/lastik-oteli/yeni/guncelle}" hx-target="#emanet-formu" hx-swap="outerHTML"
+                class="sr-only" tabindex="-1" aria-hidden="true">Yeniden çiz</button>
+
+        <p th:each="message : ${#fields.globalErrors()}" class="alert-error" role="alert" th:text="${message}">Hata</p>
+
+        <section th:replace="~{fragments/musteri-secimi :: secim}"></section>
+
+        <section>
+            <h2 class="section-title">Emanet</h2>
+            <div class="mt-2" th:replace="~{lastik-oteli/alanlar :: alanlar(null)}"></div>
+        </section>
+
+        <div class="bottom-bar">
+            <div class="mx-auto max-w-xl">
+                <button type="submit" class="btn-primary">Kaydet</button>
+            </div>
+        </div>
+    </form>
+</main>
+</body>
+</html>

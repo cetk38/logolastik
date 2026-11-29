@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Lastik oteli', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-4 pb-28">
+    <h1 class="text-xl font-bold">Lastik oteli</h1>
+
+    <!--/* Sekmeler: raftakiler ve teslim edilenler. */-->
+    <nav class="mt-3 grid grid-cols-2 gap-2" aria-label="Sekmeler">
+        <a th:href="@{/lastik-oteli}" href="/lastik-oteli" class="choice"
+           th:classappend="${!returnedTab} ? 'border-blue-700 bg-blue-50 text-blue-800'"
+           th:attr="aria-current=${!returnedTab} ? 'page'">Rafta</a>
+        <a th:href="@{/lastik-oteli(sekme='teslim')}" href="/lastik-oteli?sekme=teslim" class="choice"
+           th:classappend="${returnedTab} ? 'border-blue-700 bg-blue-50 text-blue-800'"
+           th:attr="aria-current=${returnedTab} ? 'page'">Teslim edilenler</a>
+    </nav>
+
+    <!--/* Yazdıkça arar (htmx); htmx yoksa Enter ile tam sayfa olarak çalışır. */-->
+    <form th:action="@{/lastik-oteli}" action="/lastik-oteli" method="get" role="search" class="mt-3">
+        <input th:if="${returnedTab}" type="hidden" name="sekme" value="teslim">
+        <label for="q" class="sr-only">Emanet ara</label>
+        <input id="q" name="q" type="search" th:value="${q}" placeholder="Plaka, müşteri adı ya da raf kodu"
+               lang="en" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
+               class="input" th:hx-get="@{/lastik-oteli}" hx-trigger="input changed delay:300ms, search"
+               hx-include="closest form" hx-target="#sonuclar" hx-swap="outerHTML" hx-replace-url="true">
+    </form>
+
+    <div id="sonuclar" th:fragment="sonuclar" class="mt-4">
+        <ul th:unless="${page.rows.isEmpty()}" class="space-y-2">
+            <li th:each="row : ${page.rows}">
+                <a th:href="@{/lastik-oteli/{id}(id=${row.id})}" href="#" class="card block active:bg-slate-50">
+                    <span class="flex items-start justify-between gap-3">
+                        <span class="min-w-0">
+                            <span class="block text-xs font-medium text-slate-500">Raf</span>
+                            <span class="block text-2xl leading-tight font-bold break-all" th:text="${row.shelfCode}">A-12</span>
+                        </span>
+                        <span class="plate plate-lg shrink-0" th:text="${@fmt.plate(row.plate)}">34 ABC 123</span>
+                    </span>
+                    <span class="mt-2 block font-semibold" th:text="${row.customerName}">Hasan Öztürk</span>
+                    <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+                        <span th:text="${row.tireSize}">205/55 R16</span>
+                        <span class="badge" th:text="${row.season.label()}">Kış</span>
+                        <span th:text="|${row.quantity} adet${row.withRims ? ', jantlı' : ''}|">4 adet</span>
+                    </span>
+                    <span class="mt-1 block text-sm text-slate-500">
+                        <span th:if="${row.checkedOutAt == null}" th:text="|Giriş ${@fmt.dateTime(row.checkedInAt)} · No ${row.storageNo}|">Giriş 29.11.2026 14:05 · No 12</span>
+                        <span th:if="${row.checkedOutAt != null}" th:text="|Teslim ${@fmt.dateTime(row.checkedOutAt)} · No ${row.storageNo}|">Teslim 29.11.2026 14:05 · No 12</span>
+                    </span>
+                </a>
+            </li>
+        </ul>
+        <p th:if="${page.hasMore}" class="mt-3 text-sm text-slate-600">
+            İlk 50 kayıt gösteriliyor. Aradığınızı bulmak için plaka, ad ya da raf kodu yazın.
+        </p>
+        <p th:if="${page.rows.isEmpty() and (q == null or q.isBlank())}" class="card text-slate-600"
+           th:text="${returnedTab} ? 'Henüz teslim edilen emanet yok.' : 'Rafta emanet lastik yok.'">Rafta emanet lastik yok.</p>
+        <p th:if="${page.rows.isEmpty() and q != null and !q.isBlank()}" class="card text-slate-600">
+            Emanet bulunamadı. Plakayı, adı ya da raf kodunu kontrol edin.
+        </p>
+    </div>
+
+    <div class="bottom-bar">
+        <div class="mx-auto max-w-xl">
+            <a th:href="@{/lastik-oteli/yeni}" href="/lastik-oteli/yeni" class="btn-primary">Yeni emanet</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

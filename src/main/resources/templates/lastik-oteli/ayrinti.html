@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(|Emanet ${storage.storageNo}|, ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-8">
+    <a th:href="@{/lastik-oteli}" href="/lastik-oteli" class="back-link">‹ Lastik oteli</a>
+
+    <div class="flex items-start justify-between gap-3">
+        <h1 class="text-xl font-bold">Emanet <span th:text="${storage.storageNo}">12</span></h1>
+        <a th:unless="${storage.returned()}" th:href="@{/lastik-oteli/{id}/duzenle(id=${storage.id})}" href="#"
+           class="btn-small shrink-0">Düzenle</a>
+    </div>
+    <p class="mt-1">
+        <span th:unless="${storage.returned()}" class="badge">Rafta</span>
+        <span th:if="${storage.returned()}" class="badge badge-warning">Teslim edildi</span>
+    </p>
+
+    <div class="card mt-3">
+        <p class="text-sm text-slate-500">Raf</p>
+        <p class="text-4xl leading-tight font-bold break-all" th:text="${storage.shelfCode}">A-12</p>
+        <p class="mt-3 flex flex-wrap items-center gap-2">
+            <span class="plate plate-lg" th:text="${@fmt.plate(storage.plate)}">34 ABC 123</span>
+            <a th:href="@{/musteriler/{id}(id=${storage.customerId})}" href="#"
+               class="inline-flex min-h-11 items-center font-semibold underline" th:text="${storage.customerName}">Hasan Öztürk</a>
+        </p>
+        <a th:if="${storage.customerPhone != null}" th:href="|tel:+90${storage.customerPhone}|" href="tel:+905321112233"
+           class="inline-flex min-h-11 items-center text-slate-700" th:text="${@fmt.phone(storage.customerPhone)}">0532 111 22 33</a>
+    </div>
+
+    <dl class="card mt-3 grid grid-cols-2 gap-x-3 gap-y-3">
+        <div>
+            <dt class="text-sm text-slate-500">Ebat</dt>
+            <dd class="mt-0.5 font-semibold" th:text="${storage.tireSize}">205/55 R16</dd>
+        </div>
+        <div>
+            <dt class="text-sm text-slate-500">Mevsim</dt>
+            <dd class="mt-0.5 font-semibold" th:text="${storage.season.label()}">Kış</dd>
+        </div>
+        <div>
+            <dt class="text-sm text-slate-500">Adet</dt>
+            <dd class="mt-0.5 font-semibold" th:text="|${storage.quantity}${storage.withRims ? ', jantlı' : ''}|">4, jantlı</dd>
+        </div>
+        <div th:if="${storage.brand != null}">
+            <dt class="text-sm text-slate-500">Marka</dt>
+            <dd class="mt-0.5 font-semibold" th:text="${storage.brand}">Lassa</dd>
+        </div>
+        <div th:if="${storage.treadDepthMm != null}">
+            <dt class="text-sm text-slate-500">Diş derinliği</dt>
+            <dd class="mt-0.5 font-semibold"
+                th:text="|${#strings.replace(storage.treadDepthMm.toPlainString(), '.', ',')} mm|">6,5 mm</dd>
+        </div>
+        <div th:if="${storage.note != null}" class="col-span-2">
+            <dt class="text-sm text-slate-500">Not</dt>
+            <dd class="mt-0.5 whitespace-pre-line" th:text="${storage.note}">Not</dd>
+        </div>
+        <div class="col-span-2">
+            <dt class="text-sm text-slate-500">Giriş</dt>
+            <dd class="mt-0.5">
+                <span th:text="${@fmt.dateTime(storage.checkedInAt)}">29.11.2026 14:05</span>
+                · <span th:text="${storage.createdByName}">Mehmet Kaya</span>
+            </dd>
+        </div>
+        <div th:if="${storage.returned()}" class="col-span-2">
+            <dt class="text-sm text-slate-500">Teslim</dt>
+            <dd class="mt-0.5">
+                <span th:text="${@fmt.dateTime(storage.checkedOutAt)}">29.11.2026 15:10</span>
+                · <span th:text="${storage.returnedByName}">Mehmet Kaya</span>
+            </dd>
+        </div>
+    </dl>
+
+    <!--/* Ana işlem tektir: yeni kayıttan sonra etiket, rafta dururken teslim, teslimden sonra satış. */-->
+    <div th:unless="${storage.returned()}" class="mt-4 space-y-3">
+        <a th:href="@{/lastik-oteli/{id}/etiket(id=${storage.id})}" href="#"
+           th:class="${created == true} ? 'btn-primary' : 'btn-secondary'">Etiket yazdır</a>
+        <a th:href="@{/lastik-oteli/{id}/teslim(id=${storage.id})}" href="#"
+           th:class="${created == true} ? 'btn-secondary' : 'btn-primary'">Teslim et</a>
+    </div>
+    <a th:if="${storage.returned()}" th:href="@{/satis/yeni(arac=${storage.vehicleId})}" href="#"
+       class="btn-primary mt-4">Bu teslimle satış başlat</a>
+</main>
+</body>
+</html>
