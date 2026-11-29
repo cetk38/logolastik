@@ -25,8 +25,12 @@ read -r -p "Devam etmek için EVET yazın: " onay
 
 # Kullanıcı ve veritabanı adı kapsayıcının kendi ortamından okunur (.env kabuğa yüklenmez).
 once="yedekler/geri-yukleme-oncesi-$(date +%Y-%m-%d-%H%M%S).dump"
-"${compose[@]}" exec -T db sh -c 'pg_dump --username "$DB_OWNER_USER" --dbname "$POSTGRES_DB" --format=custom' > "$once"
-[ -s "$once" ] || { rm -f "$once"; echo "Şu anki durumun yedeği alınamadı; geri yükleme yapılmadı." >&2; exit 1; }
+if ! "${compose[@]}" exec -T db sh -c 'pg_dump --username "$DB_OWNER_USER" --dbname "$POSTGRES_DB" --format=custom' > "$once" \
+	|| [ ! -s "$once" ]; then
+	rm -f "$once"
+	echo "Şu anki durumun yedeği alınamadı; geri yükleme yapılmadı, veritabanına dokunulmadı." >&2
+	exit 1
+fi
 echo "Şu anki durumun yedeği alındı: $once"
 
 "${compose[@]}" stop app backup
