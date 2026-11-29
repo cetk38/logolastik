@@ -75,8 +75,10 @@
         <a th:href="@{/lastik-oteli/{id}/teslim(id=${storage.id})}" href="#"
            th:class="${created == true} ? 'btn-secondary' : 'btn-primary'">Teslim et</a>
     </div>
-    <a th:if="${storage.returned()}" th:href="@{/satis/yeni(arac=${storage.vehicleId})}" href="#"
-       class="btn-primary mt-4">Bu teslimle satış başlat</a>
+    <!--/* Araç başkasına devredildiyse satış emanetin müşterisiyle (araçsız) açılır. */-->
+    <a th:if="${storage.returned()}"
+       th:href="${storage.vehicleStillOwned()} ? @{/satis/yeni(arac=${storage.vehicleId})} : @{/satis/yeni(musteri=${storage.customerId})}"
+       href="#" class="btn-primary mt-4">Bu teslimle satış başlat</a>
 </main>
 </body>
 </html>

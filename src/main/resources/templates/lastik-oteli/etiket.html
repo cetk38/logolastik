@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!--/*
-  Emanet etiketi: 10×15 cm (A6). Yazdırılınca yalnızca etiket basılır; A4 kâğıtta sayfanın
-  üstünde bu boyutta çıkar. Raf kodu en büyük yazıdır: depoda uzaktan okunur.
+  Emanet etiketi: 10×15 cm (4×6 inç) etiket kâğıdı için. Etiketin kendisi 100×146 mm'dir ki
+  A6 kâğıda (105×148) da sığsın ve boş ikinci sayfa çıkmasın. A4 kâğıtta sayfanın üstünde bu
+  boyutta çıkar. Raf kodu en büyük yazıdır: depoda uzaktan okunur.
 */-->
 <html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(|Etiket ${storage.storageNo}|, ~{::main})}">
 <body>
@@ -9,7 +10,7 @@
     <style>
         @media print {
             @page { size: 100mm 150mm; margin: 0; }
-            html, body { background: #fff; }
+            html, body { background: #fff; min-height: 0 !important; height: auto; }
         }
     </style>
     <a th:href="@{/lastik-oteli/{id}(id=${storage.id})}" href="#" class="back-link print:hidden">‹ Emanet <span
@@ -17,7 +18,7 @@
 
     <!--/* Ekranda önizleme: aynı oranlarla, ekrana sığacak kadar. */-->
     <article id="etiket"
-             class="mx-auto flex aspect-[2/3] w-full max-w-[100mm] flex-col overflow-hidden rounded-xl border border-slate-300 bg-white p-[5mm] text-slate-950 print:h-[150mm] print:w-[100mm] print:max-w-none print:rounded-none print:border-0">
+             class="mx-auto flex aspect-[2/3] w-full max-w-[100mm] flex-col overflow-hidden rounded-xl border border-slate-300 bg-white p-[5mm] text-slate-950 print:h-[146mm] print:w-[100mm] print:max-w-none print:rounded-none print:border-0">
         <p class="text-[3.5mm] font-semibold tracking-widest text-slate-600 uppercase">Raf</p>
         <p class="leading-none font-black break-all"
            th:style="${storage.shelfCode.length() <= 4} ? 'font-size: 26mm' : (${storage.shelfCode.length() <= 7} ? 'font-size: 17mm' : (${storage.shelfCode.length() <= 12} ? 'font-size: 10mm' : 'font-size: 7mm'))"
@@ -46,7 +47,8 @@
     <div class="mt-4 space-y-3 print:hidden">
         <button type="button" data-print class="btn-primary">Yazdır</button>
         <p class="text-center text-sm text-slate-600">
-            Etiket 10×15 cm basılır. Telefondan yazdırırken kâğıt boyutu olarak A6 ya da etiket boyutunu seçin.
+            Etiket 10×15 cm (4×6 inç) etiket kâğıdına basılır; A6 kâğıda da sığar. Telefondan yazdırırken
+            kâğıt boyutu olarak etiket boyutunu ya da A6'yı seçin.
         </p>
     </div>
 </main>

@@ -117,6 +117,9 @@ class CrossTenantTireHotelTest extends IntegrationTest {
             mvc.perform(post("/lastik-oteli/yeni/guncelle").session(ownerOfA).with(csrf()).param("op", op))
                     .andExpect(status().isNotFound());
         }
+        // Gizli alanda taşınan kimlik de denetlenir (işlem düğmesi olmadan yeniden çizimde).
+        mvc.perform(post("/lastik-oteli/yeni/guncelle").session(ownerOfA).with(csrf()).param("op", "recalc")
+                .param("vehicleId", Long.toString(carOfB))).andExpect(status().isNotFound());
         for (String field : new String[] { "vehicleId", "customerId" }) {
             mvc.perform(post("/lastik-oteli").session(ownerOfA).with(csrf())
                             .param("requestId", UUID.randomUUID().toString()).param(field, Long.toString(

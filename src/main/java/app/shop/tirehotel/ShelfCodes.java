@@ -28,10 +28,12 @@ public final class ShelfCodes {
             return Optional.empty();
         }
         String collapsed = SPACES.matcher(input.strip()).replaceAll(" ");
-        if (collapsed.isEmpty() || collapsed.length() > MAX_LENGTH || !ALLOWED.matcher(collapsed).matches()) {
+        if (collapsed.isEmpty() || !ALLOWED.matcher(collapsed).matches()) {
             return Optional.empty();
         }
-        return Optional.of(collapsed.toUpperCase(TURKISH));
+        // Uzunluk büyük harfe çevrildikten sonra denetlenir: "ß" gibi harfler büyürken uzar.
+        String upper = collapsed.toUpperCase(TURKISH);
+        return upper.length() > MAX_LENGTH ? Optional.empty() : Optional.of(upper);
     }
 
     /** Aramada kullanılan biçim: yazılanın büyük harfli hâli (geçersiz karakterler olsa bile). */

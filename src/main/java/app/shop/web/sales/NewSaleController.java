@@ -192,6 +192,12 @@ class NewSaleController {
                         : "Satış kaydedildi.");
                 return "redirect:/satislar/" + created.saleId();
             } catch (PlateAlreadyRegisteredException ex) {
+                // Aynı form aynı anda iki kez geldiyse ilki müşteriyi, aracı ve satışı açmıştır.
+                Optional<Long> first = sales.findByRequestId(requestId);
+                if (first.isPresent()) {
+                    redirect.addFlashAttribute("notice", "Bu satış zaten kaydedilmişti; ikinci kez işlenmedi.");
+                    return "redirect:/satislar/" + first.get();
+                }
                 Customer owner = customers.get(ex.existing().getCustomerId());
                 errors.rejectValue("newPlate", "taken", "Bu plaka kayıtlı: %s (%s). Yeni müşteri yerine o kaydı seçin."
                         .formatted(Plate.format(ex.existing().getPlate()), owner.getFullName()));

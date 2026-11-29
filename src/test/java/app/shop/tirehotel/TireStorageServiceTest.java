@@ -237,6 +237,9 @@ class TireStorageServiceTest extends IntegrationTest {
         assertThat(ShelfCodes.normalize("<b>")).isEmpty();
         assertThat(ShelfCodes.normalize("x".repeat(21))).isEmpty();
         assertThat(ShelfCodes.normalize("x".repeat(20))).isPresent();
+        // Büyük harfe çevrilince uzayan harfler (ß -> SS) sütunu taşırmaz.
+        assertThat(ShelfCodes.normalize("ß".repeat(11))).isEmpty();
+        assertThat(ShelfCodes.normalize("ß".repeat(10))).contains("SS".repeat(10));
     }
 
     // --- Veritabanı ---

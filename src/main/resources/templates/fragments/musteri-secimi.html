@@ -37,7 +37,18 @@
         </div>
         <!--/* Araç zorunluysa ve müşteri araçsız seçildiyse: müşteriye eklenecek aracın plakası. */-->
         <div th:if="${picker.vehicleRequired and chosen.vehicleId == null}" class="mt-3">
-            <label for="newPlate" class="label">Araç plakası</label>
+            <!--/* Müşterinin kayıtlı araçları: tek dokunuşla seçilir. */-->
+            <div th:if="${chosenVehicles != null and !chosenVehicles.isEmpty()}" class="mb-3">
+                <p class="label">Kayıtlı araçları</p>
+                <div class="flex flex-wrap gap-2">
+                    <button th:each="vehicle : ${chosenVehicles}" type="submit" name="op"
+                            th:value="|vehicle:${vehicle.id}|" th:formaction="@{${picker.updateUrl}}" formnovalidate
+                            th:hx-post="@{${picker.updateUrl}}" th:hx-target="|#${picker.formId}|" hx-swap="outerHTML"
+                            class="btn-small font-mono" th:text="${@fmt.plate(vehicle.plate)}">34 ABC 123</button>
+                </div>
+            </div>
+            <label for="newPlate" class="label"
+                   th:text="${chosenVehicles != null and !chosenVehicles.isEmpty()} ? 'Ya da yeni aracın plakası' : 'Araç plakası'">Araç plakası</label>
             <input type="text" th:field="*{newPlate}" lang="en" class="input font-mono uppercase"
                    th:errorclass="input-error" autocomplete="off" autocapitalize="characters"
                    spellcheck="false" placeholder="34 ABC 123">

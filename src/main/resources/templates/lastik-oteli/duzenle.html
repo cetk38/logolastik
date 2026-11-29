@@ -14,6 +14,7 @@
 
     <form id="duzenle-formu" th:action="@{/lastik-oteli/{id}(id=${storage.id})}" action="#" th:object="${form}" method="post"
           novalidate class="mt-4">
+        <p th:each="message : ${#fields.globalErrors()}" class="alert-error mb-4" role="alert" th:text="${message}">Hata</p>
         <div th:replace="~{lastik-oteli/alanlar :: alanlar(${storage.id})}"></div>
         <div class="bottom-bar">
             <div class="mx-auto max-w-xl">

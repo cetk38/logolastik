@@ -101,12 +101,24 @@ class TireHotelController {
         if (storage.isReturned()) {
             return refuseReturned(id, redirect);
         }
+        if (errors.hasErrors()) {
+            // Bağlama hatası: alanlardan biri okunamadı (elle bozulmuş ya da eksik gelen form).
+            errors.reject("form.malformed", "Form okunamadı. Sayfayı yenileyip yeniden deneyin.");
+        }
         form.validateDetails(errors);
         if (errors.hasErrors()) {
             return showEdit(storage, form, model);
         }
-        storages.update(id, form.toData());
-        redirect.addFlashAttribute("notice", "Emanet güncellendi.");
+        String oldShelf = storage.getShelfCode();
+        try {
+            storages.update(id, form.toData());
+        } catch (IllegalStateException returnedMeanwhile) {
+            // Bu arada teslim edildi.
+            return refuseReturned(id, redirect);
+        }
+        String newShelf = form.toData().shelfCode();
+        redirect.addFlashAttribute("notice", newShelf.equals(oldShelf) ? "Emanet güncellendi."
+                : "Emanet güncellendi. Raf kodu değişti; etiketi yeniden yazdırıp takıma yapıştırın.");
         return "redirect:/lastik-oteli/" + id;
     }
 
@@ -147,6 +159,9 @@ class TireHotelController {
     private String showEdit(TireStorage storage, StorageForm form, Model model) {
         model.addAttribute("storage", views.detail(storage));
         model.addAttribute("form", form);
+        model.addAttribute("shelfMates", ShelfCodes.normalize(form.getShelfCode())
+                .map(code -> views.storedOnShelf(code, storage.getId()))
+                .orElse(java.util.List.of()));
         return "lastik-oteli/duzenle";
     }
 

@@ -1,5 +1,6 @@
 package app.shop.web.tirehotel;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -9,11 +10,13 @@ import app.shop.customer.Customer;
 import app.shop.customer.CustomerData;
 import app.shop.customer.CustomerService;
 import app.shop.customer.CustomerType;
+import app.shop.tirehotel.ShelfCodes;
 import app.shop.tirehotel.TireStorageService;
 import app.shop.vehicle.Plate;
 import app.shop.vehicle.PlateAlreadyRegisteredException;
 import app.shop.vehicle.VehicleService;
 import app.shop.web.Htmx;
+import app.shop.web.customers.ChosenCustomer;
 import app.shop.web.customers.CustomerPicker;
 import app.shop.web.customers.PickerConfig;
 
@@ -53,14 +56,16 @@ class CheckInController {
     private final CustomerPicker picker;
     private final CustomerService customers;
     private final VehicleService vehicles;
+    private final StorageViews views;
 
     CheckInController(StorageCheckIn checkIn, TireStorageService storages, CustomerPicker picker,
-            CustomerService customers, VehicleService vehicles) {
+            CustomerService customers, VehicleService vehicles, StorageViews views) {
         this.checkIn = checkIn;
         this.storages = storages;
         this.picker = picker;
         this.customers = customers;
         this.vehicles = vehicles;
+        this.views = views;
     }
 
     /**
@@ -77,8 +82,13 @@ class CheckInController {
             picker.apply(form, "vehicle:" + vehicleId, model);
         } else if (customerId != null) {
             picker.apply(form, "customer:" + customerId, model);
+            // Tek aracı varsa emanet o araca alınır; birden çoksa ekranda seçilir.
+            var owned = vehicles.listForCustomer(customerId);
+            if (owned.size() == 1) {
+                picker.apply(form, "vehicle:" + owned.get(0).getId(), model);
+            }
         }
-        fillTireSizeFromVehicle(form);
+        fillTireSizeFromVehicle(form, true);
         return fullPage(form, model);
     }
 
@@ -88,7 +98,8 @@ class CheckInController {
             @RequestParam(name = "op", required = false) String op, HttpServletRequest request, Model model) {
         picker.apply(form, op, model);
         picker.keepSearchResults(form, model);
-        fillTireSizeFromVehicle(form);
+        // Araç seçildiyse (ya da değiştirildiyse) ebat o aracın kayıtlı ebadı olur.
+        fillTireSizeFromVehicle(form, op != null && op.startsWith("vehicle:"));
         prepare(form, model);
         return Htmx.wantsFragment(request) ? VIEW + " :: form" : VIEW;
     }
@@ -129,6 +140,12 @@ class CheckInController {
                 }
                 return "redirect:/lastik-oteli/" + created.storageId();
             } catch (PlateAlreadyRegisteredException ex) {
+                // Aynı form aynı anda iki kez geldiyse ilki aracı ve emaneti açmıştır.
+                Optional<Long> first = storages.findByRequestId(requestId);
+                if (first.isPresent()) {
+                    redirect.addFlashAttribute("notice", "Bu emanet zaten kaydedilmişti; ikinci kez işlenmedi.");
+                    return "redirect:/lastik-oteli/" + first.get();
+                }
                 Customer owner = customers.get(ex.existing().getCustomerId());
                 errors.rejectValue("newPlate", "taken", "Bu plaka kayıtlı: %s (%s). Müşteri kutusunda plakayı arayıp o aracı seçin."
                         .formatted(Plate.format(ex.existing().getPlate()), owner.getFullName()));
@@ -194,10 +211,19 @@ class CheckInController {
         }
     }
 
-    /** Araç seçilince ebat, aracın kayıtlı ebadıyla dolar (ebat henüz yazılmadıysa). */
-    private void fillTireSizeFromVehicle(StorageForm form) {
-        if (form.getVehicleId() != null && form.getTireSize() == null) {
-            form.setTireSize(vehicles.get(form.getVehicleId()).getTireSize());
+    /**
+     * Ebadı seçili aracın kayıtlı ebadıyla doldurur.
+     *
+     * @param vehicleJustChosen araç şimdi seçildi: aracın ebadı varsa yazılanın yerine geçer;
+     *        değilse yalnızca ebat boşken doldurulur
+     */
+    private void fillTireSizeFromVehicle(StorageForm form, boolean vehicleJustChosen) {
+        if (form.getVehicleId() == null || (!vehicleJustChosen && form.getTireSize() != null)) {
+            return;
+        }
+        String size = vehicles.get(form.getVehicleId()).getTireSize();
+        if (size != null) {
+            form.setTireSize(size);
         }
     }
 
@@ -214,8 +240,16 @@ class CheckInController {
     }
 
     private void prepare(StorageForm form, Model model) {
-        model.addAttribute("chosen", picker.chosen(form));
+        ChosenCustomer chosen = picker.chosen(form);
+        model.addAttribute("chosen", chosen);
         model.addAttribute("picker", PICKER);
+        if (chosen != null && chosen.vehicleId() == null) {
+            model.addAttribute("chosenVehicles", vehicles.listForCustomer(chosen.id()));
+        }
+        // Form yeniden çizilince de (betik olmadan, kayıt hatasından sonra) raf uyarısı görünsün.
+        model.addAttribute("shelfMates", ShelfCodes.normalize(form.getShelfCode())
+                .map(code -> views.storedOnShelf(code, null))
+                .orElse(List.of()));
     }
 
     private static final class PlateTakenMeanwhileException extends RuntimeException {

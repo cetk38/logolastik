@@ -61,7 +61,7 @@ public class StorageViews {
                 storage.getTireSize(), storage.getBrand(), storage.getSeason(), storage.getQuantity(),
                 storage.isWithRims(), storage.getTreadDepthMm(), storage.getNote(), storage.getCheckedInAt(),
                 names.get(storage.getCreatedBy()), storage.getCheckedOutAt(), names.get(storage.getReturnedBy()),
-                storage.getLabelToken());
+                storage.getLabelToken(), vehicle.getCustomerId());
     }
 
     /**
@@ -116,10 +116,15 @@ public class StorageViews {
             String plate, long customerId, String customerName, String customerPhone, String tireSize,
             String brand, Season season, int quantity, boolean withRims, BigDecimal treadDepthMm, String note,
             Instant checkedInAt, String createdByName, Instant checkedOutAt, String returnedByName,
-            String labelToken) {
+            String labelToken, long vehicleOwnerId) {
 
         public boolean returned() {
             return status == StorageStatus.RETURNED;
+        }
+
+        /** Araç hâlâ emanetin müşterisinde mi (devredilmediyse satış araçla birlikte açılır)? */
+        public boolean vehicleStillOwned() {
+            return vehicleOwnerId == customerId;
         }
 
     }

@@ -94,7 +94,10 @@ public class TireStorageService {
      */
     @Transactional
     public void update(long id, StorageData data) {
-        get(id).apply(data);
+        TireStorage storage = get(id);
+        // Kilit: aynı anda gelen teslimle sıraya girer; teslim edilmişse değişiklik reddedilir.
+        entityManager.refresh(storage, LockModeType.PESSIMISTIC_WRITE);
+        storage.apply(data);
     }
 
     /**

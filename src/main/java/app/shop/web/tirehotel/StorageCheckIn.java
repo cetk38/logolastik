@@ -53,11 +53,19 @@ public class StorageCheckIn {
             vehicleId = vehicle.getId();
         } else {
             // Yeni aracın ebadı emanetteki ebattır; sonraki işlemlerde araçtan dolu gelir.
-            VehicleData newVehicle = new VehicleData(checkIn.newPlate(), null, checkIn.data().tireSize(), null);
-            customerId = checkIn.newCustomer() != null
-                    ? directory.register(checkIn.newCustomer(), newVehicle)
-                    : addVehicle(checkIn.customerId(), newVehicle);
-            vehicleId = vehicles.findByPlate(checkIn.newPlate()).map(Vehicle::getId).orElseThrow();
+            Optional<Vehicle> registered = vehicles.findByPlate(checkIn.newPlate());
+            if (checkIn.newCustomer() == null && registered.isPresent()
+                    && registered.get().getCustomerId().equals(checkIn.customerId())) {
+                // Yazılan plaka zaten seçili müşterinin aracı: yeni araç açılmaz, o araç kullanılır.
+                customerId = checkIn.customerId();
+                vehicleId = registered.get().getId();
+            } else {
+                VehicleData newVehicle = new VehicleData(checkIn.newPlate(), null, checkIn.data().tireSize(), null);
+                customerId = checkIn.newCustomer() != null
+                        ? directory.register(checkIn.newCustomer(), newVehicle)
+                        : addVehicle(checkIn.customerId(), newVehicle);
+                vehicleId = vehicles.findByPlate(checkIn.newPlate()).map(Vehicle::getId).orElseThrow();
+            }
         }
         return storages.checkIn(customerId, vehicleId, checkIn.data(), checkIn.requestId(), actorId);
     }

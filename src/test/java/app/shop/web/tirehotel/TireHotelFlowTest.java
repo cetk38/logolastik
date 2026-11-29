@@ -288,11 +288,96 @@ class TireHotelFlowTest extends IntegrationTest {
         assertThat(forVehicle.get("vehicleId")).isEqualTo(Long.toString(hasansCar));
         assertThat(forVehicle.get("tireSize")).isEqualTo("205/55 R16");
 
+        // Tek aracı olan müşteride emanet o araca alınır.
         HtmlForm forCustomer = HtmlForm.of(page("/lastik-oteli/yeni?musteri=" + hasan), FORM);
         assertThat(forCustomer.get("customerId")).isEqualTo(Long.toString(hasan));
-        assertThat(html).contains("Araç plakası");
+        assertThat(forCustomer.get("vehicleId")).isEqualTo(Long.toString(hasansCar));
+        assertThat(forCustomer.get("tireSize")).isEqualTo("205/55 R16");
+
+        // Aracı olmayan müşteride plaka sorulur.
+        long noCar = fixtures.createCustomer(shop, "Araçsız Müşteri");
+        HtmlForm withoutCar = HtmlForm.of(page("/lastik-oteli/yeni?musteri=" + noCar), FORM);
+        assertThat(withoutCar.get("vehicleId")).isEmpty();
+        assertThat(html).contains("Araç plakası").doesNotContain("Kayıtlı araçları");
 
         mvc.perform(get("/lastik-oteli/yeni?arac=999999999").session(staff)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void customerWithSeveralVehicles_offersThemAsButtons_andATypedOwnPlateUsesTheExistingVehicle() throws Exception {
+        long secondCar = TenantContext.callAsTenant(shop.tenantId(), () -> vehicles.add(hasan,
+                new app.shop.vehicle.VehicleData("34XYZ99", null, "225/45 R17", null)));
+
+        HtmlForm form = HtmlForm.of(page("/lastik-oteli/yeni?musteri=" + hasan), FORM);
+        assertThat(form.get("vehicleId")).isEmpty();
+        assertThat(html).contains("Kayıtlı araçları").contains("Ya da yeni aracın plakası");
+        assertThat(form.buttons()).contains("vehicle:" + hasansCar, "vehicle:" + secondCar);
+
+        // Araç seçilince ebat o aracın ebadı olur; araç değişince ebat da değişir.
+        form = update(form, "vehicle:" + hasansCar);
+        assertThat(form.get("tireSize")).isEqualTo("205/55 R16");
+        form = update(update(form, "clear-customer"), "vehicle:" + secondCar);
+        assertThat(form.get("tireSize")).isEqualTo("225/45 R17");
+
+        // Plakayı elle yazsa da (kendi aracı) yeni araç açılmaz, kayıtlı araç kullanılır.
+        HtmlForm typed = HtmlForm.of(page("/lastik-oteli/yeni?musteri=" + hasan), FORM)
+                .set("newPlate", "34 abc 123").set("shelfCode", "A-1").set("tireSize", "205/55 R16")
+                .set("season", "WINTER");
+        long id = saved(typed);
+        assertThat(inShop(() -> storages.get(id)).getVehicleId()).isEqualTo(hasansCar);
+        assertThat(inShop(() -> vehicles.listForCustomer(hasan))).hasSize(2);
+    }
+
+    @Test
+    void saleAfterReturn_isForTheStorageCustomer_evenIfTheVehicleWasTransferred() throws Exception {
+        long id = fixtures.createStorage(shop, hasan, hasansCar, "A-12");
+        long zeynep = fixtures.createCustomer(shop, "Zeynep Kara");
+        TenantContext.runAsTenant(shop.tenantId(), () -> vehicles.transfer(hasansCar, zeynep));
+        fixtures.returnStorage(shop, id);
+
+        String detail = page("/lastik-oteli/" + id);
+
+        assertThat(detail).contains("href=\"/satis/yeni?musteri=" + hasan + "\"")
+                .doesNotContain("/satis/yeni?arac=");
+    }
+
+    @Test
+    void qrAddress_afterLogin_returnsToTheRecord() throws Exception {
+        long id = fixtures.createStorage(shop, hasan, hasansCar, "A-12");
+        String token = inShop(() -> storages.get(id)).getLabelToken();
+        MockHttpSession fresh = new MockHttpSession();
+
+        mvc.perform(get("/lastik-oteli/e/" + token).session(fresh)).andExpect(redirectedUrl("/giris"));
+        String afterLogin = mvc.perform(post("/giris").session(fresh).with(csrf())
+                        .param("phone", shop.staffPhone()).param("password", Fixtures.PASSWORD))
+                .andReturn().getResponse().getRedirectedUrl();
+
+        assertThat(afterLogin).isEqualTo("http://localhost/lastik-oteli/e/" + token);
+    }
+
+    @Test
+    void concurrentCheckOuts_returnTheSetOnce() throws Exception {
+        long id = fixtures.createStorage(shop, hasan, hasansCar, "A-12");
+
+        List<Object> notices = runConcurrently(4, () -> mvc.perform(post("/lastik-oteli/" + id + "/teslim")
+                .session(staff).with(csrf())).andReturn().getFlashMap().get("notice"));
+
+        assertThat(notices).filteredOn(java.util.Objects::nonNull).containsExactly("Emanet teslim edildi.");
+        assertThat(inShop(() -> storages.get(id)).isReturned()).isTrue();
+    }
+
+    @Test
+    void sameFormWithANewVehicleSentAtTheSameMoment_writesOneStorage() throws Exception {
+        HtmlForm form = update(open().set("customerQuery", "35 zk 4567"), "new-customer");
+        form.set("newCustomerName", "Zeynep Kara").set("shelfCode", "B-3").set("tireSize", "205/55 R16")
+                .set("season", "SUMMER");
+        HtmlForm ready = form;
+
+        List<String> locations = runConcurrently(4, () -> save(ready).andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl());
+
+        assertThat(locations).containsOnly(locations.get(0));
+        assertThat(inShop(() -> repository.count())).isEqualTo(1);
     }
 
     @Test
@@ -367,11 +452,14 @@ class TireHotelFlowTest extends IntegrationTest {
                 "Raf kodu boş olamaz");
         mvc.perform(form.set("shelfCode", "c-7").set("quantity", "2").post("/lastik-oteli/" + id).session(staff).with(csrf()))
                 .andExpect(redirectedUrl("/lastik-oteli/" + id))
+                .andExpect(flash().attribute("notice",
+                        "Emanet güncellendi. Raf kodu değişti; etiketi yeniden yazdırıp takıma yapıştırın."));
+        mvc.perform(form.set("quantity", "3").post("/lastik-oteli/" + id).session(staff).with(csrf()))
                 .andExpect(flash().attribute("notice", "Emanet güncellendi."));
 
         TireStorage storage = inShop(() -> storages.get(id));
         assertThat(storage.getShelfCode()).isEqualTo("C-7");
-        assertThat(storage.getQuantity()).isEqualTo(2);
+        assertThat(storage.getQuantity()).isEqualTo(3);
         assertThat(storage.getCustomerId()).isEqualTo(hasan);
     }
 
@@ -422,7 +510,37 @@ class TireHotelFlowTest extends IntegrationTest {
         assertThat(inShop(() -> storages.get(id)).isReturned()).isFalse();
     }
 
+    @Test
+    void shelfWarning_isShownAgain_whenTheFormIsRedrawn() throws Exception {
+        fixtures.createStorage(shop, hasan, hasansCar, "A-12");
+
+        // Kayıt hatasıyla yeniden çizilen formda (betik olmadan da) uyarı görünür.
+        refused(open().set("shelfCode", "a-12"), "Bu rafta başka emanet duruyor");
+    }
+
     // --- Yardımcılar ---
+
+    private static <T> List<T> runConcurrently(int threads, java.util.concurrent.Callable<T> task) throws Exception {
+        java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newFixedThreadPool(threads);
+        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+        try {
+            List<java.util.concurrent.Future<T>> futures = new java.util.ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                futures.add(executor.submit(() -> {
+                    start.await();
+                    return task.call();
+                }));
+            }
+            start.countDown();
+            List<T> results = new java.util.ArrayList<>();
+            for (java.util.concurrent.Future<T> future : futures) {
+                results.add(future.get(60, java.util.concurrent.TimeUnit.SECONDS));
+            }
+            return results;
+        } finally {
+            executor.shutdownNow();
+        }
+    }
 
     /** Kayıtlı araçla, geçerli bilgilerle doldurulmuş form. */
     private HtmlForm validForm() throws Exception {

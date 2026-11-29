@@ -9,7 +9,7 @@
 <div th:fragment="alanlar(exceptId)" class="space-y-5">
     <div>
         <label for="shelfCode" class="label">Raf kodu</label>
-        <input type="text" th:field="*{shelfCode}" class="input text-lg font-semibold uppercase"
+        <input type="text" th:field="*{shelfCode}" class="input text-lg font-semibold uppercase placeholder:font-normal placeholder:normal-case"
                th:errorclass="input-error" autocomplete="off" autocapitalize="characters" spellcheck="false"
                placeholder="ör. A-12" maxlength="20"
                th:hx-get="@{/lastik-oteli/denetim/raf(except=${exceptId})}"
