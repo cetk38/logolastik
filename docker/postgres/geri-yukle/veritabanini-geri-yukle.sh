@@ -16,6 +16,8 @@ gecici="${db}_geri_yukleniyor"
 : "${DB_OWNER_USER:?DB_OWNER_USER tanımlı olmalı}"
 : "${DB_APP_USER:?DB_APP_USER tanımlı olmalı}"
 superuser="${POSTGRES_USER:-postgres}"
+# "... does not exist, skipping" gibi bilgi iletileri hata sanılmasın.
+export PGOPTIONS="${PGOPTIONS:-} -c client_min_messages=warning"
 
 # 1. Dosya okunabilir bir yedek mi?
 if ! pg_restore --list "$dosya" >/dev/null 2>&1; then
