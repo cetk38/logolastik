@@ -2,6 +2,7 @@ package app.shop.payment;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.UUID;
 
 import app.shop.tenancy.TenantOwnedEntity;
 
@@ -54,6 +55,10 @@ public class Payment extends TenantOwnedEntity {
     @Column(updatable = false)
     private String note;
 
+    /** Tahsilat formunun istek kimliği (tekrar koruması); satışla alınan parada boştur. */
+    @Column(name = "request_id", updatable = false)
+    private UUID requestId;
+
     @Column(name = "created_by", nullable = false, updatable = false)
     private Long createdBy;
 
@@ -67,6 +72,10 @@ public class Payment extends TenantOwnedEntity {
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
+    /** Satıştan bağımsız tahsilatın iptal nedeni; satışla alınan paranın nedeni satıştadır. */
+    @Column(name = "cancel_reason")
+    private String cancelReason;
+
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
@@ -75,7 +84,7 @@ public class Payment extends TenantOwnedEntity {
     }
 
     Payment(Long customerId, Long saleId, PaymentMethod method, BigDecimal amount, Instant paidAt, String note,
-            Long createdBy) {
+            Long createdBy, UUID requestId) {
         if (amount == null || amount.signum() <= 0) {
             throw new IllegalArgumentException("Tahsilat tutarı sıfırdan büyük olmalı");
         }
@@ -86,16 +95,27 @@ public class Payment extends TenantOwnedEntity {
         this.paidAt = paidAt;
         this.note = note;
         this.createdBy = createdBy;
+        this.requestId = requestId;
     }
 
-    /** Tahsilatı iptal eder; zaten iptalse bir şey yapmaz. */
-    void cancel(long userId, Instant when) {
+    /**
+     * Tahsilatı iptal eder; zaten iptalse bir şey yapmaz.
+     *
+     * @param reason iptal nedeni; satışla alınan parada {@code null} (neden satıştadır)
+     */
+    void cancel(long userId, Instant when, String reason) {
         if (status == PaymentStatus.CANCELLED) {
             return;
         }
         this.status = PaymentStatus.CANCELLED;
         this.cancelledBy = userId;
         this.cancelledAt = when;
+        this.cancelReason = reason;
+    }
+
+    /** Satıştan bağımsız, müşterinin borcuna karşı alınan tahsilat mı? */
+    public boolean isCollection() {
+        return saleId == null;
     }
 
     public boolean isCancelled() {
@@ -148,6 +168,14 @@ public class Payment extends TenantOwnedEntity {
 
     public Instant getCancelledAt() {
         return cancelledAt;
+    }
+
+    public String getCancelReason() {
+        return cancelReason;
+    }
+
+    public UUID getRequestId() {
+        return requestId;
     }
 
 }

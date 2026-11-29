@@ -13,6 +13,7 @@ import java.util.regex.Pattern;
 import app.shop.customer.CustomerData;
 import app.shop.customer.CustomerService;
 import app.shop.customer.CustomerType;
+import app.shop.ledger.LedgerService;
 import app.shop.payment.PaymentMethod;
 import app.shop.payment.PaymentService;
 import app.shop.product.ProductData;
@@ -89,6 +90,9 @@ class TenantFilterSqlTest extends IntegrationTest {
 
     @Autowired
     PaymentService payments;
+
+    @Autowired
+    LedgerService ledger;
 
     @Autowired
     Fixtures fixtures;
@@ -179,6 +183,18 @@ class TenantFilterSqlTest extends IntegrationTest {
             sales.cancel(paidSale, "Müşteri vazgeçti", shop.ownerId());
             sales.cancel(paidSale, "İkinci kez", shop.ownerId());
             saleViews.detail(paidSale);
+
+            // Veresiye (ikinci müşterinin veresiye borcu var): bakiye, borçlular, ekstre, tahsilat ve iptali (müşteri kilidi dahil)
+            UUID collectionRequest = UUID.randomUUID();
+            long collection = ledger.collect(second, PaymentMethod.CASH, new BigDecimal("100"), "not",
+                    collectionRequest, shop.ownerId()).paymentId();
+            ledger.collect(second, PaymentMethod.CASH, new BigDecimal("100"), "not", collectionRequest, shop.ownerId());
+            ledger.balance(second);
+            ledger.debtors();
+            ledger.statement(second, 1);
+            ledger.statement(second, LedgerService.STATEMENT_LIMIT);
+            ledger.cancelCollection(collection, "Yanlış girildi", shop.ownerId());
+            payments.findByRequestId(collectionRequest);
         }));
 
         List<String> onBusinessTables = statements.stream()

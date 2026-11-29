@@ -117,8 +117,9 @@ public class SaleService {
         soldByProduct.forEach((productId, quantity) -> stock.sell(productId, quantity, sale.getId(), actorId));
 
         if (paidNow.amount().signum() > 0) {
+            // Para satışla aynı anda alınmış sayılır (ekstrede satışın hemen ardından gelir).
             payments.recordForSale(sale.getId(), request.customerId(), paidNow.method(), paidNow.amount(),
-                    Instant.now(), actorId);
+                    sale.getCreatedAt(), actorId);
         }
         return new Created(sale.getId(), false);
     }
@@ -140,6 +141,10 @@ public class SaleService {
         entityManager.refresh(sale, LockModeType.PESSIMISTIC_WRITE);
         if (sale.isCancelled()) {
             return false;
+        }
+        // Müşterinin borcu değişecek: aynı anda alınan tahsilatın borç denetimiyle sıraya girer.
+        if (sale.getCustomerId() != null) {
+            customers.lock(sale.getCustomerId());
         }
         Instant now = Instant.now();
         sale.cancel(actorId, now, reason.strip());

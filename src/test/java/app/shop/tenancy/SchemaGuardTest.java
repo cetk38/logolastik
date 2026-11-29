@@ -104,6 +104,8 @@ class SchemaGuardTest extends IntegrationTest {
             }
         }
         assertThat(columnPrivilege("sale", "cancel_reason", "UPDATE")).isTrue();
+        assertThat(columnPrivilege("payment", "cancel_reason", "UPDATE")).isTrue();
+        assertThat(columnPrivilege("payment", "request_id", "UPDATE")).isFalse();
         for (String column : List.of("sale_no", "total_gross", "total_vat", "vehicle_id", "note", "request_id")) {
             assertThat(columnPrivilege("sale", column, "UPDATE")).as("sale.%s", column).isFalse();
         }

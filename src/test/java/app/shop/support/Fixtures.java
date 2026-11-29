@@ -11,6 +11,8 @@ import app.shop.common.PhoneNumbers;
 import app.shop.customer.CustomerData;
 import app.shop.customer.CustomerService;
 import app.shop.customer.CustomerType;
+import app.shop.ledger.LedgerService;
+import app.shop.payment.PaymentMethod;
 import app.shop.product.ProductData;
 import app.shop.product.ProductKind;
 import app.shop.sale.NewSale;
@@ -51,11 +53,12 @@ public class Fixtures {
     private final VehicleService vehicles;
     private final StockCatalog catalog;
     private final SaleService sales;
+    private final LedgerService ledger;
     private final TransactionTemplate transaction;
     private final String passwordHash;
 
     Fixtures(TenantRepository tenants, AppUserRepository users, CustomerService customers, VehicleService vehicles,
-            StockCatalog catalog, SaleService sales, PasswordEncoder passwordEncoder,
+            StockCatalog catalog, SaleService sales, LedgerService ledger, PasswordEncoder passwordEncoder,
             TransactionTemplate transaction) {
         this.tenants = tenants;
         this.users = users;
@@ -63,6 +66,7 @@ public class Fixtures {
         this.vehicles = vehicles;
         this.catalog = catalog;
         this.sales = sales;
+        this.ledger = ledger;
         this.transaction = transaction;
         this.passwordHash = passwordEncoder.encode(PASSWORD);
     }
@@ -144,6 +148,21 @@ public class Fixtures {
     public long createSale(Shop shop, Long customerId, Long vehicleId, SalePayment payment, NewSale.Line... lines) {
         NewSale request = new NewSale(customerId, vehicleId, List.of(lines), payment, null, null);
         return TenantContext.callAsTenant(shop.tenantId(), () -> sales.create(request, shop.staffId()).saleId());
+    }
+
+    /**
+     * Müşterinin borcuna karşı çalışanın aldığı nakit tahsilat.
+     *
+     * @param amount tutar (ör. "1000.50")
+     * @return tahsilatın kimliği
+     */
+    public long collect(Shop shop, long customerId, String amount) {
+        return collect(shop, customerId, amount, PaymentMethod.CASH);
+    }
+
+    public long collect(Shop shop, long customerId, String amount, PaymentMethod method) {
+        return TenantContext.callAsTenant(shop.tenantId(), () -> ledger.collect(customerId, method,
+                new BigDecimal(amount), null, UUID.randomUUID(), shop.staffId()).paymentId());
     }
 
     /** @param unitPrice KDV dahil birim fiyat (ör. "3250") */

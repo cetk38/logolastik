@@ -4,16 +4,36 @@ import java.util.List;
 
 import app.shop.common.NotFoundException;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CustomerService {
 
     private final CustomerRepository customers;
+    private final EntityManager entityManager;
 
-    CustomerService(CustomerRepository customers) {
+    CustomerService(CustomerRepository customers, EntityManager entityManager) {
         this.customers = customers;
+        this.entityManager = entityManager;
+    }
+
+    /**
+     * Müşteriyi işlemin sonuna kadar kilitler. Müşterinin borcunu değiştiren işlemler
+     * (tahsilat, satış iptali) aynı müşteri için sıraya girer; böylece borç denetimi eşzamanlı
+     * bir işlemin yarım hâlini görmez.
+     *
+     * @throws NotFoundException müşteri yoksa ya da başka dükkâna aitse
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Customer lock(long id) {
+        Customer customer = get(id);
+        entityManager.refresh(customer, LockModeType.PESSIMISTIC_WRITE);
+        return customer;
     }
 
     /** @throws NotFoundException müşteri yoksa ya da başka dükkâna aitse */
