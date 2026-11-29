@@ -2,6 +2,7 @@ package app.shop.support;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -12,6 +13,9 @@ import app.shop.customer.CustomerService;
 import app.shop.customer.CustomerType;
 import app.shop.product.ProductData;
 import app.shop.product.ProductKind;
+import app.shop.sale.NewSale;
+import app.shop.sale.SalePayment;
+import app.shop.sale.SaleService;
 import app.shop.tenancy.TenantContext;
 import app.shop.tenant.Tenant;
 import app.shop.tenant.TenantRepository;
@@ -46,16 +50,19 @@ public class Fixtures {
     private final CustomerService customers;
     private final VehicleService vehicles;
     private final StockCatalog catalog;
+    private final SaleService sales;
     private final TransactionTemplate transaction;
     private final String passwordHash;
 
     Fixtures(TenantRepository tenants, AppUserRepository users, CustomerService customers, VehicleService vehicles,
-            StockCatalog catalog, PasswordEncoder passwordEncoder, TransactionTemplate transaction) {
+            StockCatalog catalog, SaleService sales, PasswordEncoder passwordEncoder,
+            TransactionTemplate transaction) {
         this.tenants = tenants;
         this.users = users;
         this.customers = customers;
         this.vehicles = vehicles;
         this.catalog = catalog;
+        this.sales = sales;
         this.transaction = transaction;
         this.passwordHash = passwordEncoder.encode(PASSWORD);
     }
@@ -126,6 +133,22 @@ public class Fixtures {
         ProductData product = new ProductData(ProductKind.SERVICE, name, null, new BigDecimal(price), VAT_RATE, null,
                 0, null);
         return TenantContext.callAsTenant(shop.tenantId(), () -> catalog.create(product, null, 0, shop.ownerId()));
+    }
+
+    /**
+     * Dükkânın çalışanının kaydettiği bir satış.
+     *
+     * @param customerId müşteri ya da {@code null} (perakende)
+     * @param vehicleId araç ya da {@code null}
+     */
+    public long createSale(Shop shop, Long customerId, Long vehicleId, SalePayment payment, NewSale.Line... lines) {
+        NewSale request = new NewSale(customerId, vehicleId, List.of(lines), payment, null, null);
+        return TenantContext.callAsTenant(shop.tenantId(), () -> sales.create(request, shop.staffId()).saleId());
+    }
+
+    /** @param unitPrice KDV dahil birim fiyat (ör. "3250") */
+    public static NewSale.Line line(long productId, int quantity, String unitPrice) {
+        return new NewSale.Line(productId, quantity, new BigDecimal(unitPrice));
     }
 
     /** Başka hiçbir testin kullanmadığı, Türk kalıbına uyan bir plaka (saklama biçiminde). */

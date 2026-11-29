@@ -89,6 +89,41 @@ class SchemaGuardTest extends IntegrationTest {
         assertThat(tablePrivilege("stock_movement", "DELETE")).isFalse();
     }
 
+    @Test
+    void appDatabaseUser_cannotRewriteFinancialRecords() {
+        // Satış ve tahsilat: eklenir, okunur; sonradan yalnızca iptal alanları yazılabilir.
+        for (String table : List.of("sale", "payment")) {
+            assertThat(tablePrivilege(table, "INSERT")).as(table).isTrue();
+            assertThat(tablePrivilege(table, "UPDATE")).as(table).isFalse();
+            assertThat(tablePrivilege(table, "DELETE")).as(table).isFalse();
+            for (String column : List.of("status", "cancelled_by", "cancelled_at", "updated_at")) {
+                assertThat(columnPrivilege(table, column, "UPDATE")).as("%s.%s", table, column).isTrue();
+            }
+            for (String column : List.of("tenant_id", "customer_id", "created_by", "created_at")) {
+                assertThat(columnPrivilege(table, column, "UPDATE")).as("%s.%s", table, column).isFalse();
+            }
+        }
+        assertThat(columnPrivilege("sale", "cancel_reason", "UPDATE")).isTrue();
+        for (String column : List.of("sale_no", "total_gross", "total_vat", "vehicle_id", "note", "request_id")) {
+            assertThat(columnPrivilege("sale", column, "UPDATE")).as("sale.%s", column).isFalse();
+        }
+        for (String column : List.of("amount", "method", "sale_id", "paid_at", "note")) {
+            assertThat(columnPrivilege("payment", column, "UPDATE")).as("payment.%s", column).isFalse();
+        }
+
+        // Satış satırları yalnızca eklenir.
+        assertThat(tablePrivilege("sale_item", "INSERT")).isTrue();
+        assertThat(tablePrivilege("sale_item", "UPDATE")).isFalse();
+        assertThat(tablePrivilege("sale_item", "DELETE")).isFalse();
+        for (String column : List.of("quantity", "unit_price_gross", "line_total_gross", "line_vat", "description")) {
+            assertThat(columnPrivilege("sale_item", column, "UPDATE")).as("sale_item.%s", column).isFalse();
+        }
+
+        // Sayaç: numara alınırken artırılır, silinemez.
+        assertThat(tablePrivilege("tenant_counter", "UPDATE")).isTrue();
+        assertThat(tablePrivilege("tenant_counter", "DELETE")).isFalse();
+    }
+
     private Boolean columnPrivilege(String table, String column, String privilege) {
         return jdbc.sql("select has_column_privilege(current_user, :table, :column, :privilege)")
                 .param("table", table).param("column", column).param("privilege", privilege)

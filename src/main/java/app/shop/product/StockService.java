@@ -66,7 +66,7 @@ public class StockService {
         if (requestId != null && movements.existsByRequestId(requestId)) {
             return false;
         }
-        record(product, StockMovementType.PURCHASE, quantity, unitCostGross, note, actorId, requestId);
+        record(product, StockMovementType.PURCHASE, quantity, unitCostGross, note, actorId, requestId, null);
         if (unitCostGross != null) {
             product.setPurchasePriceGross(unitCostGross);
         }
@@ -90,7 +90,7 @@ public class StockService {
         Product product = lock(productId);
         int difference = countedQuantity - product.getQuantity();
         if (difference != 0) {
-            record(product, StockMovementType.ADJUSTMENT, difference, null, reason, actorId, null);
+            record(product, StockMovementType.ADJUSTMENT, difference, null, reason, actorId, null, null);
         }
         return difference;
     }
@@ -106,7 +106,36 @@ public class StockService {
         if (quantity == 0) {
             return;
         }
-        record(lock(productId), StockMovementType.ADJUSTMENT, quantity, null, OPENING_NOTE, actorId, null);
+        record(lock(productId), StockMovementType.ADJUSTMENT, quantity, null, OPENING_NOTE, actorId, null, null);
+    }
+
+    /**
+     * Satış: satılan adedi stoktan düşer. Stok yetmese de düşer; adet eksiye inebilir
+     * (dükkânda mal vardır ama sisteme girilmemiştir).
+     *
+     * @param quantity satılan adet; sıfırdan büyük olmalı
+     * @throws NotFoundException ürün yoksa ya da başka dükkâna aitse
+     * @throws StockNotTrackedException ürün hizmetse (hizmet satışında bu yöntem çağrılmaz)
+     */
+    @Transactional
+    public void sell(long productId, int quantity, long saleId, long actorId) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Satılan adet sıfırdan büyük olmalı");
+        }
+        record(lock(productId), StockMovementType.SALE, -quantity, null, null, actorId, null, saleId);
+    }
+
+    /**
+     * Satış iptali: satışta düşülen adedi ters hareketle stoğa geri ekler.
+     *
+     * @throws NotFoundException ürün yoksa ya da başka dükkâna aitse
+     */
+    @Transactional
+    public void restoreForCancelledSale(long productId, int quantity, long saleId, long actorId) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Geri eklenen adet sıfırdan büyük olmalı");
+        }
+        record(lock(productId), StockMovementType.SALE_CANCEL, quantity, null, null, actorId, null, saleId);
     }
 
     /** Ürünün son hareketleri; en yenisi en üstte. */
@@ -130,9 +159,9 @@ public class StockService {
     }
 
     private void record(Product product, StockMovementType type, int quantity, BigDecimal unitCostGross,
-            String note, long actorId, UUID requestId) {
+            String note, long actorId, UUID requestId, Long saleId) {
         movements.saveAndFlush(
-                new StockMovement(product.getId(), type, quantity, unitCostGross, note, actorId, requestId));
+                new StockMovement(product.getId(), type, quantity, unitCostGross, note, actorId, requestId, saleId));
         // Adedi veritabanı güncelledi; bellekteki ürünü tazele.
         entityManager.refresh(product);
     }

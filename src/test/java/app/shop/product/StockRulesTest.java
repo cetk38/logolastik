@@ -188,10 +188,12 @@ class StockRulesTest extends IntegrationTest {
 
     @Test
     void database_updatesQuantityForEveryMovement_andAllowsNegativeStock() {
-        // Satışta stok yetmese de satış engellenmez (Adım 3); adet eksiye düşebilir.
+        // Stok yetmese de satış engellenmez; adet eksiye düşebilir. Satış hareketi satışa bağlı
+        // olmak zorunda olduğundan (V6) burada düzeltme hareketiyle sınanır; satışla eksiye
+        // düşme SaleServiceTest'te sınanır.
         inShopTx(() -> jdbc.sql("""
                 insert into stock_movement (tenant_id, product_id, type, quantity, created_by)
-                values (:tenant, :product, 'SALE', -13, :user)
+                values (:tenant, :product, 'ADJUSTMENT', -13, :user)
                 """).param("tenant", shop.tenantId()).param("product", productId).param("user", shop.staffId())
                 .update());
 
