@@ -1,0 +1,30 @@
+# Canlı ortam (SPRING_PROFILES_ACTIVE=prod). Uygulama bir ters vekilin (Caddy) arkasında,
+# yalnızca HTTPS ile çalışır; bkz. compose.prod.yaml ve README.
+server:
+  # Caddy'nin gönderdiği X-Forwarded-* başlıkları okunur: istemcinin IP'si (giriş sınırı),
+  # HTTPS ve alan adı (etiketteki QR adresi) doğru görünür. Uygulamanın kapısı dışarıya
+  # açık OLMAMALIDIR; yoksa bu başlıklar sahte gönderilebilir (compose.prod.yaml kapatır).
+  forward-headers-strategy: framework
+  # Kapanırken süren istekler bitirilir.
+  shutdown: graceful
+  compression:
+    enabled: true
+  error:
+    # Hata sayfasında iç ayrıntı gösterilmez.
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+    include-exception: false
+  servlet:
+    session:
+      cookie:
+        # Oturum çerezi yalnızca HTTPS ile gider.
+        secure: true
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+logging:
+  level:
+    root: INFO
