@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
+import app.shop.common.Money;
 import app.shop.report.OverviewService.MonthTotal;
 
 /**
@@ -60,6 +61,11 @@ public record MonthlyChart(List<Bar> bars, Bar best) {
         /** "Kasım 2026" */
         public String fullName() {
             return month.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, TURKISH) + " " + month.getYear();
+        }
+
+        /** "Kasım 2026: 22.950,00 TL"; sütuna dokununca grafiğin altında yazar. */
+        public String label() {
+            return fullName() + ": " + Money.format(total);
         }
 
         /** Sütunun üstündeki kısa tutar: "850", "4,5 bin", "45 bin", "1,2 mn". */

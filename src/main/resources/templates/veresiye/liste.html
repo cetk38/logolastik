@@ -31,16 +31,17 @@
         <tr th:each="debtor : ${debtors}">
             <td><a th:href="@{/musteriler/{id}(id=${debtor.customerId})}" href="#" class="row-link"
                    th:text="${debtor.fullName}">Hasan Öztürk</a></td>
+            <!--/* Geniş ekranda ayrı "Ara" düğmesi yok: numaranın kendisi arama bağlantısıdır. */-->
             <td class="whitespace-nowrap text-slate-600">
-                <span th:if="${debtor.phone != null}" th:text="${@fmt.phone(debtor.phone)}">0532 111 22 33</span>
+                <a th:if="${debtor.phone != null}" th:href="|tel:+90${debtor.phone}|" href="tel:+905321112233"
+                   class="relative z-10 inline-flex min-h-11 items-center hover:underline"
+                   th:text="${@fmt.phone(debtor.phone)}">0532 111 22 33</a>
             </td>
             <td class="num text-base font-bold text-red-700" th:text="${@fmt.money(debtor.debt)}">5.500,00 TL</td>
             <td>
                 <div class="flex justify-end gap-2">
                     <a data-write th:href="@{/musteriler/{id}/tahsilat(id=${debtor.customerId},donus='veresiye')}" href="#"
                        class="btn-small relative z-10">Tahsilat al</a>
-                    <a th:if="${debtor.phone != null}" th:href="|tel:+90${debtor.phone}|" href="tel:+905321112233"
-                       class="btn-small relative z-10">Ara</a>
                 </div>
             </td>
         </tr>

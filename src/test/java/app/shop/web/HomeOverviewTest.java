@@ -56,9 +56,13 @@ class HomeOverviewTest extends IntegrationTest {
         String home = page(owner);
 
         // Bu ay: 16.250 satış (2), tahsilat 13.000 (veresiye satışta para alınmadı).
-        assertThat(section(home, "bu-ay")).contains("16.250,00 TL").contains("(2)").contains("13.000,00 TL");
+        assertThat(section(home, "bu-ay")).contains("16.250,00 TL").contains("(2)").contains("13.000,00 TL")
+                .contains("Brüt kâr")
+                // Lastiğin alış fiyatı girilmemiş: iki satır kâra katılmadı.
+                .contains("Alış fiyatı bilinmeyen 2 satış satırı hesaba katılmadı.");
         assertThat(section(home, "aylik-grafik")).contains("Son 12 ay satış").contains("16.250,00 TL")
-                .contains("height: 100%");
+                .contains("height: 100%").contains("data-chart-bar").contains("data-chart-readout")
+                .containsPattern("data-label=\"[^\"]*16.250,00 TL\"");
         assertThat(section(home, "veresiye-ozeti")).contains("Hasan Öztürk").contains("3.250,00 TL")
                 .contains("1 müşteri").contains("href=\"/veresiye\"");
         assertThat(section(home, "cok-satanlar")).contains("5 adet").contains("href=\"/stok/" + tire + "\"");
@@ -77,6 +81,7 @@ class HomeOverviewTest extends IntegrationTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(home).doesNotContain("id=\"bu-ay\"").doesNotContain("id=\"aylik-grafik\"")
+                .doesNotContain("Brüt kâr")
                 .doesNotContain("Son 12 ay").contains("id=\"cok-satanlar\"").contains("3 adet");
     }
 

@@ -3,15 +3,16 @@
   Yeni satış. Sepetin tamamı formun içindedir. Ürün ekleme, artı, eksi ve müşteri seçimi
   düğmeleri formu /satis/yeni/guncelle adresine gönderir; sunucu formu değiştirip yeniden
   çizer (htmx varsa yalnızca form, yoksa tam sayfa). Yalnızca "Kaydet" satışı yazar.
+  Geniş ekranda iki sütun: solda müşteri ve satılanlar, sağda (yapışık) ödeme, not, toplam ve Kaydet.
 */-->
 <html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Yeni satış', ~{::main})}">
 <body>
-<main class="mx-auto max-w-xl px-4 pt-2 pb-36 lg:pb-10">
+<main class="page-wide mx-auto max-w-xl px-4 pt-2 pb-36 lg:max-w-6xl lg:px-8 lg:pb-10">
     <a th:href="@{/}" href="/" class="back-link">‹ Ana ekran</a>
     <h1 class="text-xl font-bold">Yeni satış</h1>
 
     <form id="satis-formu" th:fragment="form" th:action="@{/satis}" action="/satis" th:object="${form}" method="post"
-          novalidate class="group mt-3 space-y-6">
+          novalidate class="group mt-3 space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-8 lg:space-y-0">
         <input type="hidden" th:field="*{requestId}">
 
         <!--/*
@@ -22,8 +23,9 @@
                 th:hx-post="@{/satis/yeni/guncelle}" hx-target="#satis-formu" hx-swap="outerHTML"
                 class="sr-only" tabindex="-1" aria-hidden="true">Yeniden hesapla</button>
 
-        <p th:each="message : ${#fields.globalErrors()}" class="alert-error" role="alert" th:text="${message}">Hata</p>
+        <p th:each="message : ${#fields.globalErrors()}" class="alert-error lg:col-span-2" role="alert" th:text="${message}">Hata</p>
 
+        <div class="space-y-6">
         <!--/* 1. Müşteri (isteğe bağlı; veresiyede zorunlu). Ortak parça: fragments/musteri-secimi. */-->
         <section th:replace="~{fragments/musteri-secimi :: secim}"></section>
 
@@ -117,7 +119,9 @@
                 </p>
             </div>
         </section>
+        </div>
 
+        <div class="space-y-6 lg:sticky lg:top-6">
         <!--/* 3. Ödeme */-->
         <section>
             <h2 class="section-title">Ödeme</h2>
@@ -159,8 +163,8 @@
             </div>
         </details>
 
-        <!--/* Alt çubuk: toplam ve tek ana işlem. Geniş ekranda formun altına yapışık kalır. */-->
-        <div class="bottom-bar lg:sticky lg:bottom-0 lg:-mx-4 lg:border-t lg:bg-slate-100/95 lg:px-4 lg:py-3">
+        <!--/* Alt çubuk: toplam ve tek ana işlem. Geniş ekranda sağ sütunun altında, sütunla birlikte yapışık. */-->
+        <div class="bottom-bar lg:mt-0 lg:rounded-2xl lg:border lg:border-slate-200 lg:bg-white lg:p-4">
             <div class="mx-auto flex max-w-xl items-center gap-3">
                 <div class="min-w-0 flex-1">
                     <p class="text-xs text-slate-500">Toplam (KDV dahil)</p>
@@ -169,6 +173,7 @@
                 </div>
                 <button type="submit" class="btn-primary w-auto flex-1">Kaydet</button>
             </div>
+        </div>
         </div>
     </form>
 </main>

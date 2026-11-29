@@ -68,6 +68,19 @@
                 </p>
                 <p class="text-xs text-slate-500">Satışta alınan ve borç tahsilatı</p>
             </div>
+            <div id="brut-kar" class="mt-3 border-t border-slate-200 pt-3">
+                <p class="flex items-baseline justify-between gap-3">
+                    <span>Brüt kâr</span>
+                    <span class="text-lg font-semibold whitespace-nowrap"
+                          th:classappend="${sales.grossProfit.signum() < 0} ? 'text-red-700' : 'text-emerald-700'"
+                          th:text="${@fmt.money(sales.grossProfit)}">9.400,00 TL</span>
+                </p>
+                <p class="text-xs text-slate-500">Satış − alış fiyatı (KDV dahil); hizmetlerin maliyeti sıfır sayılır.</p>
+                <p th:if="${sales.linesWithoutCost > 0}" class="hint-warning text-xs"
+                   th:text="|Alış fiyatı bilinmeyen ${sales.linesWithoutCost} satış satırı hesaba katılmadı. Ürünlerin alış fiyatını Stok girişinde yazın.|">
+                    Alış fiyatı bilinmeyen 2 satış satırı hesaba katılmadı.
+                </p>
+            </div>
         </section>
 
         <!--/* Veresiye: toplam alacak ve borcu en büyük müşteriler. */-->
@@ -92,30 +105,38 @@
         </section>
 
         <!--/* Son 12 ay: aylık sütunlar (yükseklikler sunucuda hesaplanır). Yalnızca sahip. */-->
-        <section th:if="${chart != null}" id="aylik-grafik" class="card lg:col-span-3" aria-labelledby="grafik-baslik">
+        <section th:if="${chart != null}" id="aylik-grafik" class="card lg:col-span-3" aria-labelledby="grafik-baslik"
+                 data-chart>
             <h2 id="grafik-baslik" class="section-title">Son 12 ay satış</h2>
             <p th:if="${chart.empty()}" class="mt-2 text-sm text-slate-600">Son 12 ayda satış yok.</p>
             <th:block th:unless="${chart.empty()}">
+                <!--/*
+                  Sütunlar düğmedir: dokununca o ayın tutarı alttaki satırda yazar (app.js). Klavye ve
+                  ekran okuyucu için aynı veriler aşağıdaki tablodadır; düğmeler bu yüzden sekmeyle gezilmez.
+                */-->
                 <div class="mt-3 flex h-40 items-end gap-1 pt-5 sm:gap-2 lg:h-48" aria-hidden="true">
-                    <div th:each="bar : ${chart.bars}" class="flex h-full min-w-0 flex-1 flex-col justify-end"
-                         th:title="|${bar.fullName()}: ${@fmt.money(bar.total)}|">
+                    <button th:each="bar : ${chart.bars}" type="button" tabindex="-1" data-chart-bar
+                            class="group/bar flex h-full min-w-0 flex-1 cursor-pointer flex-col justify-end"
+                            th:title="${bar.label()}" th:data-label="${bar.label()}">
                         <span th:if="${bar.heightPercent > 0}"
                               class="hidden text-center text-[11px] leading-4 whitespace-nowrap text-slate-500 lg:block"
                               th:text="${bar.compactTotal()}">45 bin</span>
-                        <div class="rounded-t-md"
-                             th:classappend="${bar.current} ? 'bg-blue-300' : 'bg-blue-700'"
-                             th:style="|height: ${bar.heightPercent}%|"></div>
-                    </div>
+                        <span class="block rounded-t-md group-hover/bar:opacity-80 group-data-selected/bar:ring-2 group-data-selected/bar:ring-amber-400"
+                              th:classappend="${bar.current} ? 'bg-blue-300' : 'bg-blue-700'"
+                              th:style="|height: ${bar.heightPercent}%|"></span>
+                    </button>
                 </div>
                 <div class="mt-1 flex gap-1 border-t border-slate-200 pt-1 sm:gap-2" aria-hidden="true">
                     <span th:each="bar : ${chart.bars}" class="min-w-0 flex-1 text-center text-[11px] text-slate-500"
                           th:classappend="${bar.current} ? 'font-semibold text-slate-800'"
                           th:text="${bar.shortName()}">Kas</span>
                 </div>
-                <p class="mt-3 text-sm text-slate-600">
+                <p data-chart-readout aria-hidden="true" class="mt-3 min-h-5 text-sm font-semibold text-slate-900"
+                   th:text="|${chart.bars.getLast().label()} (bu ay)|">Kasım 2026: 22.950,00 TL (bu ay)</p>
+                <p class="mt-1 text-sm text-slate-600">
                     En yüksek ay: <span class="font-semibold text-slate-900"
                                         th:text="|${chart.best.fullName()} · ${@fmt.money(chart.best.total)}|">Kasım 2026 · 45.200,00 TL</span>.
-                    Açık renkli sütun bu ay (henüz bitmedi).
+                    Açık renkli sütun bu ay (henüz bitmedi). Tutarı görmek için sütuna dokunun.
                 </p>
                 <!--/* Ekran okuyucu için aynı veriler tablo olarak. */-->
                 <table class="sr-only">

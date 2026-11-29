@@ -65,3 +65,22 @@ document.addEventListener("click", (event) => {
     field.value = trigger.dataset.fillValue ?? "";
   }
 });
+
+// Ana ekrandaki aylık grafik: sütuna dokununca (telefonda üzerine gelme yok) o ayın tutarı
+// grafiğin altındaki satırda yazar. Betik yoksa satır bu ayı gösterir; tutarlar ayrıca ekran
+// okuyucu tablosunda vardır.
+document.addEventListener("click", (event) => {
+  const bar = event.target instanceof Element ? event.target.closest("[data-chart-bar]") : null;
+  if (!bar) {
+    return;
+  }
+  const chart = bar.closest("[data-chart]");
+  const readout = chart && chart.querySelector("[data-chart-readout]");
+  if (!readout) {
+    return;
+  }
+  readout.textContent = bar.dataset.label;
+  chart.querySelectorAll("[data-chart-bar]").forEach((other) => {
+    other.toggleAttribute("data-selected", other === bar);
+  });
+});
