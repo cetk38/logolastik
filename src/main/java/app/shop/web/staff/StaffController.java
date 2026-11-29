@@ -51,6 +51,15 @@ class StaffController {
             @AuthenticationPrincipal AppUserPrincipal owner, RedirectAttributes redirect) {
         form.validate(errors);
         if (!errors.hasErrors()) {
+            // Numara bu dükkânda kayıtlıysa ne yapılacağı söylenir (başka dükkân hakkında bir şey söylenmez).
+            AppUser existing = users.findVisibleByPhone(form.phoneValue()).orElse(null);
+            if (existing != null) {
+                errors.rejectValue("phone", "taken", existing.isActive()
+                        ? "Bu numara dükkânınızdaki %s hesabında kayıtlı".formatted(existing.getFullName())
+                        : "Bu numara dükkânınızdaki %s hesabında kayıtlı; hesap pasif, listeden Etkinleştir'e dokunun"
+                                .formatted(existing.getFullName()));
+                return "calisanlar/yeni";
+            }
             try {
                 UserService.Issued issued = users.create(owner.tenantId(), form.getFullName(), form.phoneValue(),
                         Role.STAFF);

@@ -48,8 +48,8 @@
     </dl>
 
     <th:block th:if="${product.tracksStock}">
-        <a th:href="@{/stok/{id}/giris(id=${product.id})}" href="#" class="btn-primary mt-4">Stok girişi</a>
-        <a th:if="${owner}" th:href="@{/stok/{id}/duzeltme(id=${product.id})}" href="#" class="btn-secondary mt-2">Düzeltme</a>
+        <a data-write th:href="@{/stok/{id}/giris(id=${product.id})}" href="#" class="btn-primary mt-4">Stok girişi</a>
+        <a data-write th:if="${owner}" th:href="@{/stok/{id}/duzeltme(id=${product.id})}" href="#" class="btn-secondary mt-2">Düzeltme</a>
 
         <h2 class="section-title mt-6">Hareketler</h2>
         <ul th:unless="${movements.isEmpty()}" class="mt-2 space-y-2">

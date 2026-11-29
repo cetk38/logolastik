@@ -59,6 +59,17 @@ class PlatformFlowTest extends IntegrationTest {
     }
 
     @Test
+    void resettingTheOwnersPassword_endsTheirOpenSessions() throws Exception {
+        MockHttpSession stolen = logins.asOwner(shop);
+        mvc.perform(get("/musteriler").session(stolen)).andExpect(status().isOk());
+
+        mvc.perform(post("/yonetim/dukkanlar/" + shop.tenantId() + "/kullanicilar/" + shop.ownerId() + "/parola")
+                .session(admin).with(csrf()));
+
+        mvc.perform(get("/musteriler").session(stolen)).andExpect(redirectedUrl("/giris?kapandi"));
+    }
+
+    @Test
     void list_showsShopsWithSubscriptionStatusAndLastLogin() throws Exception {
         Shop expired = fixtures.createShop();
         TenantContext.runAsPlatform(() -> tenants.changeSubscriptionEnd(expired.tenantId(),
@@ -84,13 +95,15 @@ class PlatformFlowTest extends IntegrationTest {
         String form = page("/yonetim/dukkanlar/yeni");
         assertThat(form).contains("value=\"" + TenantService.today().plusYears(1) + "\"");
 
-        String location = mvc.perform(post("/yonetim/dukkanlar").session(admin).with(csrf())
+        var created = mvc.perform(post("/yonetim/dukkanlar").session(admin).with(csrf())
                         .param("name", "Yeni Lastikçi").param("city", "Bursa").param("phone", "0224 555 66 77")
                         .param("subscriptionEndsOn", "2027-12-31").param("ownerName", "Kemal Usta")
                         .param("ownerPhone", "0" + ownerPhone))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attribute("notice", "Dükkân ve sahibi açıldı."))
-                .andReturn().getResponse().getRedirectedUrl();
+                .andReturn();
+        String location = created.getResponse().getRedirectedUrl();
+        UserService.Issued issued = (UserService.Issued) created.getFlashMap().get("issued");
         long tenantId = Long.parseLong(location.substring("/yonetim/dukkanlar/".length()));
 
         Tenant tenant = TenantContext.callAsPlatform(() -> tenants.get(tenantId));
@@ -102,11 +115,13 @@ class PlatformFlowTest extends IntegrationTest {
         assertThat(owner.getRole()).isEqualTo(Role.OWNER);
         assertThat(owner.getPhone()).isEqualTo(ownerPhone);
 
-        UserService.Issued issued = (UserService.Issued) mvc.perform(get(location).session(admin))
-                .andReturn().getFlashMap().get("issued");
-        // Akış: geçici parola yönlendirmeyle bir kez gösterilir; sayfa yeniden açılınca yoktur.
-        assertThat(issued).isNull();
-        assertThat(page(location)).contains("Kemal Usta").contains("Sahip").doesNotContain("geçici parola");
+        // Geçici parola dükkân sayfasında bir kez gösterilir; sayfa yeniden açılınca yoktur.
+        assertThat(page(location)).contains("Kemal Usta</span> için geçici parola").contains(issued.temporaryPassword());
+        assertThat(page(location)).contains("Kemal Usta").contains("Sahip").doesNotContain(issued.temporaryPassword());
+        // Sahip bu parolayla giriş yapar ve kendi dükkânını görür.
+        MockHttpSession ownerSession = logins.logIn(ownerPhone, issued.temporaryPassword());
+        assertThat(mvc.perform(get("/").session(ownerSession)).andReturn().getResponse().getContentAsString())
+                .contains("Yeni Lastikçi");
     }
 
     @Test
@@ -186,6 +201,7 @@ class PlatformFlowTest extends IntegrationTest {
         mvc.perform(formLogin("/giris").userParameter("phone").user(shop.ownerPhone()).password(Fixtures.PASSWORD))
                 .andExpect(unauthenticated());
         logins.logIn(shop.ownerPhone(), issued.temporaryPassword());
+        assertThat(issued.toString()).doesNotContain(issued.temporaryPassword());
 
         // Çalışanın parolası buradan sıfırlanmaz; başka dükkânın sahibi bu adresten sıfırlanamaz.
         mvc.perform(post(url + "/kullanicilar/" + shop.staffId() + "/parola").session(admin).with(csrf()))

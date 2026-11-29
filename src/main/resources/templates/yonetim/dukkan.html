@@ -29,7 +29,7 @@
     <section class="card mt-4">
         <h2 class="section-title">Durum</h2>
         <form th:if="${tenant.status.name() != 'SUSPENDED'}" th:action="@{/yonetim/dukkanlar/{id}/askiya-al(id=${tenant.id})}"
-              action="#" method="post" class="mt-2">
+              action="#" method="post" class="mt-2" data-confirm="Dükkân askıya alınsın mı? Kullanıcıları yeni kayıt giremez.">
             <p class="text-sm text-slate-600">Askıya alınan dükkân salt okunur olur; veri silinmez.</p>
             <button type="submit" class="btn-secondary mt-2 text-red-700">Askıya al</button>
         </form>
@@ -59,7 +59,8 @@
                 </div>
                 <form th:if="${user.role.name() == 'OWNER'}"
                       th:action="@{/yonetim/dukkanlar/{id}/kullanicilar/{userId}/parola(id=${tenant.id},userId=${user.id})}"
-                      action="#" method="post" class="mt-3">
+                      action="#" method="post" class="mt-3"
+                      data-confirm="Sahip için yeni geçici parola üretilsin mi? Eski parolası çalışmaz, açık oturumları kapanır.">
                     <button type="submit" class="btn-secondary text-sm">Sahibin parolasını sıfırla</button>
                 </form>
             </li>

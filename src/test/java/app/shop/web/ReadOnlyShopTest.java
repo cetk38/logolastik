@@ -74,6 +74,10 @@ class ReadOnlyShopTest extends IntegrationTest {
     @Autowired
     UserService users;
 
+    @Autowired
+    @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping")
+    org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping handlerMapping;
+
     Shop shop;
     MockHttpSession owner;
     MockHttpSession staff;
@@ -133,6 +137,59 @@ class ReadOnlyShopTest extends IntegrationTest {
         assertThat(inShop(() -> saleRepository.count())).isEqualTo(salesBefore);
         assertThat(inShop(() -> ledger.balance(customer))).isEqualByComparingTo("6500.00");
         assertThat(inShop(() -> products.get(tire)).getQuantity()).isEqualTo(8);
+    }
+
+    /**
+     * Uygulamanın bütün kayıt uçları (GET dışı bütün eşlemeler) uygulamadan toplanır; yeni bir uç
+     * eklendiğinde de bu test onu kapsar. İzinli olanlar: kendi parolası ve çalışanı pasife alma.
+     */
+    @Test
+    void everyWriteEndpointOfTheApplication_isRefused() throws Exception {
+        endSubscriptionOn(TenantService.today().minusDays(1));
+        List<String> checked = new java.util.ArrayList<>();
+
+        for (var entry : handlerMapping.getHandlerMethods().entrySet()) {
+            var info = entry.getKey();
+            if (!entry.getValue().getBeanType().getPackageName().startsWith("app.shop")) {
+                continue;
+            }
+            for (var method : info.getMethodsCondition().getMethods()) {
+                if (method == org.springframework.web.bind.annotation.RequestMethod.GET) {
+                    continue;
+                }
+                for (String pattern : info.getPatternValues()) {
+                    String url = pattern.replaceAll("\\{[^}]*\\}", "1");
+                    if (url.equals("/parola") || url.matches("/calisanlar/1/pasif")) {
+                        continue;
+                    }
+                    int status = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .request(org.springframework.http.HttpMethod.valueOf(method.name()), url)
+                            .session(owner).with(csrf())).andReturn().getResponse().getStatus();
+                    assertThat(status).as("%s %s", method, url).isEqualTo(403);
+                    checked.add(method + " " + url);
+                }
+            }
+        }
+        assertThat(checked).as("denetlenen kayıt uçları").hasSizeGreaterThan(25)
+                .contains("POST /tahsilatlar/1/iptal", "POST /araclar/1/aktar", "POST /stok/1",
+                        "POST /lastik-oteli/yeni/guncelle", "POST /calisanlar/1/etkin");
+    }
+
+    @Test
+    void ownerOnlyPages_areShownToo_andDepartingStaffCanStillBeDeactivated() throws Exception {
+        endSubscriptionOn(TenantService.today().minusDays(1));
+
+        for (String url : new String[] { "/calisanlar", "/rapor/gun-sonu" }) {
+            assertThat(mvc.perform(get(url).session(owner)).andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString()).as(url).contains("sona erdi");
+        }
+        // Ayrılan çalışan pasife alınabilir; yoksa abonelik yenilenene kadar veriyi görmeye devam eder.
+        mvc.perform(post("/calisanlar/" + shop.staffId() + "/pasif").session(owner).with(csrf()))
+                .andExpect(redirectedUrl("/calisanlar"));
+        mvc.perform(get("/musteriler").session(staff)).andExpect(redirectedUrl("/giris?kapandi"));
+        // Yeniden etkinleştirmek ise bir kayıt işlemidir: reddedilir.
+        mvc.perform(post("/calisanlar/" + shop.staffId() + "/etkin").session(owner).with(csrf()))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -235,7 +292,6 @@ class ReadOnlyShopTest extends IntegrationTest {
                         .param("season", "WINTER").param("quantity", "4"),
                 post("/lastik-oteli/" + storageId + "/teslim"),
                 post("/calisanlar").param("fullName", "Yeni Çalışan").param("phone", fixtures.nextPhone()),
-                post("/calisanlar/" + shop.staffId() + "/pasif"),
                 post("/calisanlar/" + shop.staffId() + "/parola"));
     }
 

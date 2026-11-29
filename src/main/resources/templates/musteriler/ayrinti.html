@@ -116,7 +116,7 @@
             <p th:if="${entry.cancelReason != null}" class="mt-1 text-sm whitespace-pre-line text-slate-600"
                th:text="|İptal nedeni: ${entry.cancelReason}|">İptal nedeni: Yanlış girildi</p>
             <!--/* Satıştan bağımsız tahsilatı yalnızca dükkân sahibi iptal eder. */-->
-            <a th:if="${owner and entry.collection() and !entry.cancelled}"
+            <a data-write th:if="${owner and entry.collection() and !entry.cancelled}"
                th:href="@{/tahsilatlar/{id}/iptal(id=${entry.id})}" href="#"
                class="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-red-700 underline">Tahsilatı iptal et</a>
         </li>

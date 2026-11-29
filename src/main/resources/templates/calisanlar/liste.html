@@ -25,11 +25,14 @@
             </div>
             <!--/* Sahip yalnızca çalışanları yönetir; kendi hesabı için "Parolamı değiştir". */-->
             <div th:if="${user.role.name() == 'STAFF'}" class="mt-3 grid grid-cols-2 gap-2">
-                <form th:action="@{/calisanlar/{id}/parola(id=${user.id})}" action="#" method="post">
+                <form th:action="@{/calisanlar/{id}/parola(id=${user.id})}" action="#" method="post"
+                      th:data-confirm="|${user.fullName} için yeni geçici parola üretilsin mi? Eski parolası çalışmaz.|">
                     <button type="submit" class="btn-secondary text-sm">Parolasını sıfırla</button>
                 </form>
-                <form th:if="${user.active}" th:action="@{/calisanlar/{id}/pasif(id=${user.id})}" action="#" method="post">
-                    <button type="submit" class="btn-secondary text-sm text-red-700">Pasife al</button>
+                <form th:if="${user.active}" th:action="@{/calisanlar/{id}/pasif(id=${user.id})}" action="#" method="post"
+                      th:data-confirm="|${user.fullName} pasife alınsın mı? Giriş yapamaz, açık oturumu kapanır.|">
+                    <!--/* Salt okunur dükkânda da açık: ayrılan çalışan veriyi görmeye devam etmesin. */-->
+                    <button type="submit" data-allow class="btn-secondary text-sm text-red-700">Pasife al</button>
                 </form>
                 <form th:unless="${user.active}" th:action="@{/calisanlar/{id}/etkin(id=${user.id})}" action="#" method="post">
                     <button type="submit" class="btn-secondary text-sm">Etkinleştir</button>

@@ -4,6 +4,11 @@ document.addEventListener("submit", (event) => {
   if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== "post") {
     return;
   }
+  // Onay isteyen form (data-confirm): vazgeçilirse gönderilmez.
+  if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+    event.preventDefault();
+    return;
+  }
   if (form.dataset.submitting === "true") {
     event.preventDefault();
     return;

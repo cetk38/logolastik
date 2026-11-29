@@ -92,7 +92,7 @@
 
     <!--/* İptal yalnızca dükkân sahibinindir; yetki sunucuda da denetlenir. */-->
     <p th:if="${owner and !sale.cancelled}" class="mt-6 text-center print:hidden">
-        <a th:href="@{/satislar/{id}/iptal(id=${sale.id})}" href="#"
+        <a data-write th:href="@{/satislar/{id}/iptal(id=${sale.id})}" href="#"
            class="inline-flex min-h-11 items-center font-semibold text-red-700 underline">Satışı iptal et</a>
     </p>
 </main>

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.time.Instant;
 
 import app.shop.auth.AppUserPrincipal;
+import app.shop.auth.AuthSession;
 import app.shop.auth.Role;
 import app.shop.user.AppUserRepository;
 import app.shop.web.Htmx;
@@ -12,6 +13,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -29,6 +32,8 @@ import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 @Configuration(proxyBeanMethods = false)
 @EnableMethodSecurity
 class SecurityConfig {
+
+    private static final Logger LOG = LoggerFactory.getLogger(SecurityConfig.class);
 
     private static final String LOGIN_PAGE = "/giris";
 
@@ -49,8 +54,15 @@ class SecurityConfig {
             @Override
             public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                     Authentication authentication) throws ServletException, IOException {
+                Instant now = Instant.now();
+                request.getSession().setAttribute(AuthSession.LOGIN_AT, now);
                 if (authentication.getPrincipal() instanceof AppUserPrincipal user) {
-                    users.recordLogin(user.id(), Instant.now());
+                    try {
+                        users.recordLogin(user.id(), now);
+                    } catch (RuntimeException ex) {
+                        // Giriş olmuştur; son giriş zamanı yazılamadı diye kullanıcı hata görmesin.
+                        LOG.warn("Son giriş zamanı yazılamadı (kullanıcı {})", user.id(), ex);
+                    }
                 }
                 super.onAuthenticationSuccess(request, response, authentication);
             }

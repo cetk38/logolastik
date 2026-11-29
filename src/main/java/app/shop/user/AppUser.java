@@ -14,9 +14,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UpdateTimestamp;
 
 /** Giriş yapabilen kullanıcı: platform yöneticisi, dükkân sahibi ya da çalışan. */
+// Yalnızca değişen sütunlar yazılır: parola değişikliği, aynı anda yapılan pasife almayı ezmesin.
+@DynamicUpdate
 @Entity
 @Table(name = "app_user")
 public class AppUser {
@@ -45,6 +48,10 @@ public class AppUser {
 
     @Column(nullable = false)
     private boolean active = true;
+
+    /** Parolanın son değiştiği an; bundan önce açılmış oturumlar kapanır. */
+    @Column(name = "password_changed_at")
+    private Instant passwordChangedAt;
 
     /** Son başarılı giriş; yalnızca girişte {@link AppUserRepository#recordLogin} ile yazılır. */
     @Column(name = "last_login_at", insertable = false, updatable = false)
@@ -103,6 +110,11 @@ public class AppUser {
     /** @param passwordHash BCrypt özeti; düz parola hiçbir yerde saklanmaz */
     public void changePassword(String passwordHash) {
         this.passwordHash = passwordHash;
+        this.passwordChangedAt = Instant.now();
+    }
+
+    public Instant getPasswordChangedAt() {
+        return passwordChangedAt;
     }
 
     public Instant getLastLoginAt() {

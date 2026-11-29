@@ -29,8 +29,13 @@ public class UserService {
 
     public static final int MIN_PASSWORD_LENGTH = 8;
 
-    /** BCrypt yalnızca ilk 72 baytı kullanır. */
+    /** BCrypt en çok 72 bayt kabul eder (Türkçe harfler UTF-8'de 2 bayttır). */
     public static final int MAX_PASSWORD_LENGTH = 72;
+
+    /** Parola BCrypt'in sınırını aşıyor mu (karakter değil bayt sayılır)? */
+    public static boolean tooLong(String password) {
+        return password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAX_PASSWORD_LENGTH;
+    }
 
     private final AppUserRepository users;
     private final PasswordEncoder passwordEncoder;
@@ -50,6 +55,12 @@ public class UserService {
     @Transactional(readOnly = true)
     public List<AppUser> listForShop(long tenantId) {
         return users.findByTenantIdOrderByRoleAscFullNameAsc(tenantId);
+    }
+
+    /** Bu dükkânda (RLS ile görülebilen) aynı telefonlu hesap; yoksa boş. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<AppUser> findVisibleByPhone(String phone) {
+        return users.findByPhone(phone);
     }
 
     /** Dükkân başına son giriş (platform yönetimindeki liste için). */
@@ -125,10 +136,9 @@ public class UserService {
      */
     @Transactional
     public boolean changeOwnPassword(long userId, String currentPassword, String newPassword) {
-        if (newPassword == null || newPassword.length() < MIN_PASSWORD_LENGTH
-                || newPassword.length() > MAX_PASSWORD_LENGTH) {
-            throw new IllegalArgumentException("Parola " + MIN_PASSWORD_LENGTH + " ile " + MAX_PASSWORD_LENGTH
-                    + " karakter arasında olmalı");
+        if (newPassword == null || newPassword.length() < MIN_PASSWORD_LENGTH || tooLong(newPassword)) {
+            throw new IllegalArgumentException("Parola en az " + MIN_PASSWORD_LENGTH + " karakter, en çok "
+                    + MAX_PASSWORD_LENGTH + " bayt olmalı");
         }
         AppUser user = get(userId);
         if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
@@ -160,6 +170,13 @@ public class UserService {
      * @param phone saklama biçiminde telefon
      */
     public record Issued(long userId, String fullName, String phone, String temporaryPassword) {
+
+        /** Parola günlüğe ya da hata iletisine düşmesin. */
+        @Override
+        public String toString() {
+            return "Issued[userId=" + userId + ", phone=" + phone + ", temporaryPassword=***]";
+        }
+
     }
 
 }

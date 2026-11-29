@@ -72,7 +72,7 @@
     <div th:unless="${storage.returned()}" class="mt-4 space-y-3">
         <a th:href="@{/lastik-oteli/{id}/etiket(id=${storage.id})}" href="#"
            th:class="${created == true} ? 'btn-primary' : 'btn-secondary'">Etiket yazdır</a>
-        <a th:href="@{/lastik-oteli/{id}/teslim(id=${storage.id})}" href="#"
+        <a data-write th:href="@{/lastik-oteli/{id}/teslim(id=${storage.id})}" href="#"
            th:class="${created == true} ? 'btn-secondary' : 'btn-primary'">Teslim et</a>
     </div>
     <!--/* Araç başkasına devredildiyse satış emanetin müşterisiyle (araçsız) açılır. */-->

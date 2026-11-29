@@ -168,7 +168,71 @@ class StaffFlowTest extends IntegrationTest {
         logins.asStaff(other);
     }
 
+    @Test
+    void phoneOfAnAccountInThisShop_getsAHelpfulMessage() throws Exception {
+        assertThat(refused(post("/calisanlar").param("fullName", "Usta").param("phone", "0" + shop.staffPhone())))
+                .contains("Bu numara dükkânınızdaki " + shop.name() + " Çalışanı hesabında kayıtlı");
+        fixtures.deactivateUser(shop.staffId());
+        assertThat(refused(post("/calisanlar").param("fullName", "Usta").param("phone", "0" + shop.staffPhone())))
+                .contains("hesap pasif, listeden Etkinleştir");
+    }
+
+    @Test
+    void resetPassword_endsTheStaffsOpenSession() throws Exception {
+        mvc.perform(post("/calisanlar/" + shop.staffId() + "/parola").session(owner).with(csrf()));
+
+        mvc.perform(get("/musteriler").session(staff)).andExpect(redirectedUrl("/giris?kapandi"));
+    }
+
     // --- Parolamı değiştir ---
+
+    @Test
+    void changingOwnPassword_keepsThisSession_butEndsOtherSessions() throws Exception {
+        MockHttpSession otherDevice = logins.asStaff(shop);
+
+        mvc.perform(post("/parola").session(staff).with(csrf()).param("currentPassword", Fixtures.PASSWORD)
+                        .param("newPassword", "yeni-parola-1").param("newPasswordAgain", "yeni-parola-1"))
+                .andExpect(flash().attribute("notice",
+                        "Parolanız değiştirildi. Başka cihazlardaki oturumlarınız kapatıldı."));
+
+        mvc.perform(get("/musteriler").session(staff)).andExpect(status().isOk());
+        mvc.perform(get("/musteriler").session(otherDevice)).andExpect(redirectedUrl("/giris?kapandi"));
+    }
+
+    @Test
+    void passwordIsKeptExactlyAsTyped_includingSpaces() throws Exception {
+        mvc.perform(post("/parola").session(staff).with(csrf()).param("currentPassword", Fixtures.PASSWORD)
+                        .param("newPassword", " boşluklu parola ").param("newPasswordAgain", " boşluklu parola "))
+                .andExpect(redirectedUrl("/"));
+
+        logins.logIn(shop.staffPhone(), " boşluklu parola ");
+        mvc.perform(formLogin("/giris").userParameter("phone").user(shop.staffPhone()).password("boşluklu parola"))
+                .andExpect(unauthenticated());
+    }
+
+    @Test
+    void tooLongPassword_inBytes_isRefused_withoutServerError() throws Exception {
+        // 40 Türkçe harf: 40 karakter ama 80 bayt (BCrypt en çok 72 bayt alır).
+        String turkish = "ş".repeat(40);
+
+        assertThat(changePassword(Fixtures.PASSWORD, turkish, turkish))
+                .contains("Yeni parola çok uzun; daha kısa bir parola seçin");
+        logins.asStaff(shop);
+    }
+
+    @Test
+    void platformAdmin_seesTheConfirmationAfterChangingThePassword() throws Exception {
+        MockHttpSession admin = logins.logIn(ADMIN_PHONE, ADMIN_PASSWORD);
+
+        mvc.perform(post("/parola").session(admin).with(csrf()).param("currentPassword", ADMIN_PASSWORD)
+                        .param("newPassword", ADMIN_PASSWORD + "-x").param("newPasswordAgain", ADMIN_PASSWORD + "-x"))
+                .andExpect(redirectedUrl("/yonetim"));
+        // Sonraki testler için eski parola geri konur.
+        mvc.perform(post("/parola").session(admin).with(csrf()).param("currentPassword", ADMIN_PASSWORD + "-x")
+                        .param("newPassword", ADMIN_PASSWORD).param("newPasswordAgain", ADMIN_PASSWORD))
+                .andExpect(redirectedUrl("/yonetim"));
+        logins.logIn(ADMIN_PHONE, ADMIN_PASSWORD);
+    }
 
     @Test
     void anyoneCanChangeTheirOwnPassword() throws Exception {
@@ -177,7 +241,8 @@ class StaffFlowTest extends IntegrationTest {
         mvc.perform(post("/parola").session(staff).with(csrf()).param("currentPassword", Fixtures.PASSWORD)
                         .param("newPassword", "yeni-parola-1").param("newPasswordAgain", "yeni-parola-1"))
                 .andExpect(redirectedUrl("/"))
-                .andExpect(flash().attribute("notice", "Parolanız değiştirildi."));
+                .andExpect(flash().attribute("notice",
+                        "Parolanız değiştirildi. Başka cihazlardaki oturumlarınız kapatıldı."));
 
         mvc.perform(formLogin("/giris").userParameter("phone").user(shop.staffPhone()).password(Fixtures.PASSWORD))
                 .andExpect(unauthenticated());

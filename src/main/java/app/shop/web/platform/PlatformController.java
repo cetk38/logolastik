@@ -15,6 +15,7 @@ import app.shop.user.UserService;
 import app.shop.web.PhoneTaken;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,12 +28,13 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * Platform yönetimi (yalnızca platform yöneticisi; yetki SecurityConfig'te): dükkân listesi,
+ * Platform yönetimi (yalnızca platform yöneticisi; yetki adres kuralında ve burada): dükkân listesi,
  * yeni dükkân ve sahibi, abonelik tarihi, askıya alma, sahibin parolasını sıfırlama.
  * Platform yöneticisi dükkânların iş verisini görmez; burada yalnızca dükkân ve hesap bilgisi var.
  */
 @Controller
 @RequestMapping("/yonetim")
+@PreAuthorize("hasRole('PLATFORM_ADMIN')")
 class PlatformController {
 
     private final TenantService tenants;

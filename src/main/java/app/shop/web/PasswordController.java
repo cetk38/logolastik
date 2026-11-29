@@ -1,13 +1,22 @@
 package app.shop.web;
 
+import java.beans.PropertyEditorSupport;
+import java.time.Instant;
+
 import app.shop.auth.AppUserPrincipal;
+import app.shop.auth.AuthSession;
+import app.shop.auth.Role;
 import app.shop.user.UserService;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -22,6 +31,21 @@ class PasswordController {
         this.users = users;
     }
 
+    /**
+     * Parola alanları olduğu gibi bağlanır: genel temizleyici ({@code FormBindingAdvice})
+     * boşlukları siler, girişte ise parola ham karşılaştırılır. Buradaki kayıt sonra çalıştığı
+     * için onun yerine geçer.
+     */
+    @InitBinder
+    void keepPasswordsRaw(WebDataBinder binder) {
+        binder.registerCustomEditor(String.class, new PropertyEditorSupport() {
+            @Override
+            public void setAsText(String text) {
+                setValue(text);
+            }
+        });
+    }
+
     @GetMapping("/parola")
     String form(Model model) {
         model.addAttribute("form", new PasswordForm());
@@ -30,7 +54,7 @@ class PasswordController {
 
     @PostMapping("/parola")
     String change(@ModelAttribute("form") PasswordForm form, BindingResult errors,
-            @AuthenticationPrincipal AppUserPrincipal user, RedirectAttributes redirect) {
+            @AuthenticationPrincipal AppUserPrincipal user, HttpServletRequest request, RedirectAttributes redirect) {
         form.validate(errors);
         if (!errors.hasErrors()
                 && !users.changeOwnPassword(user.id(), form.getCurrentPassword(), form.getNewPassword())) {
@@ -43,8 +67,13 @@ class PasswordController {
             form.setNewPasswordAgain(null);
             return "parola";
         }
-        redirect.addFlashAttribute("notice", "Parolanız değiştirildi.");
-        return "redirect:/";
+        // Bu oturum açık kalır, kimliği yenilenir; başka cihazlardaki oturumlar bir sonraki
+        // isteklerinde kapanır (bkz. ShopAccessInterceptor).
+        request.changeSessionId();
+        request.getSession().setAttribute(AuthSession.LOGIN_AT, Instant.now());
+        redirect.addFlashAttribute("notice", "Parolanız değiştirildi. Başka cihazlardaki oturumlarınız kapatıldı.");
+        // Platform yöneticisi ana sayfadan yönetime yönlendirilir; ileti kaybolmasın diye doğrudan gider.
+        return user.role() == Role.PLATFORM_ADMIN ? "redirect:/yonetim" : "redirect:/";
     }
 
 }

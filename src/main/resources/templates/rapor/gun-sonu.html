@@ -46,7 +46,7 @@
                 </div>
             </dl>
             <p th:unless="${report.refunded().isZero()}" class="mt-2 text-sm text-slate-600">
-                Bugün iptal edilip geri verilen para düşülmüştür (bkz. İptaller).
+                O gün iptal edilip geri verilen para düşülmüştür (bkz. İptaller).
             </p>
         </section>
 
@@ -62,7 +62,10 @@
                     <dd class="font-semibold whitespace-nowrap" th:text="${@fmt.money(report.creditOpened)}">2.550,00 TL</dd>
                 </div>
             </dl>
-            <p class="mt-1 text-sm text-slate-600">Sonradan iptal edilen satışlar da bu güne dahildir.</p>
+            <p class="mt-1 text-sm text-slate-600">
+                Sonradan iptal edilen satışlar da bu güne dahildir; satış listesinde ise iptal edilenler
+                günün toplamına girmez, bu yüzden iki toplam farklı olabilir.
+            </p>
             <a th:href="@{/satislar(gun=${report.day})}" href="#"
                class="mt-1 inline-flex min-h-11 items-center font-semibold underline print:hidden">Satışları gör</a>
         </section>
@@ -123,7 +126,7 @@
                     <dd class="whitespace-nowrap" th:text="${@fmt.money(report.cancelledCollections.total())}">200,00 TL</dd>
                 </div>
             </dl>
-            <p class="mt-1 text-sm text-slate-600">Başka gün yapılıp bugün iptal edilen satışlar da burada görünür.</p>
+            <p class="mt-1 text-sm text-slate-600">Başka gün yapılıp o gün iptal edilen satışlar da burada görünür.</p>
         </section>
     </th:block>
 
