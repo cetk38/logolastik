@@ -1,5 +1,6 @@
 package app.shop.support;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
@@ -9,14 +10,21 @@ import app.shop.common.PhoneNumbers;
 import app.shop.customer.CustomerData;
 import app.shop.customer.CustomerService;
 import app.shop.customer.CustomerType;
+import app.shop.product.ProductData;
+import app.shop.product.ProductKind;
 import app.shop.tenancy.TenantContext;
 import app.shop.tenant.Tenant;
 import app.shop.tenant.TenantRepository;
+import app.shop.tire.Season;
+import app.shop.tire.TireData;
+import app.shop.tire.TireService;
+import app.shop.tire.TireSize;
 import app.shop.user.AppUser;
 import app.shop.user.AppUserRepository;
 import app.shop.vehicle.Plate;
 import app.shop.vehicle.VehicleData;
 import app.shop.vehicle.VehicleService;
+import app.shop.web.stock.StockCatalog;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -31,20 +39,23 @@ public class Fixtures {
 
     private static final AtomicLong NEXT_PHONE = new AtomicLong(5_100_000_000L);
     private static final AtomicLong NEXT_PLATE = new AtomicLong(1);
+    private static final BigDecimal VAT_RATE = new BigDecimal("20");
 
     private final TenantRepository tenants;
     private final AppUserRepository users;
     private final CustomerService customers;
     private final VehicleService vehicles;
+    private final StockCatalog catalog;
     private final TransactionTemplate transaction;
     private final String passwordHash;
 
     Fixtures(TenantRepository tenants, AppUserRepository users, CustomerService customers, VehicleService vehicles,
-            PasswordEncoder passwordEncoder, TransactionTemplate transaction) {
+            StockCatalog catalog, PasswordEncoder passwordEncoder, TransactionTemplate transaction) {
         this.tenants = tenants;
         this.users = users;
         this.customers = customers;
         this.vehicles = vehicles;
+        this.catalog = catalog;
         this.transaction = transaction;
         this.passwordHash = passwordEncoder.encode(PASSWORD);
     }
@@ -84,6 +95,37 @@ public class Fixtures {
         String normalized = Plate.normalize(plate).orElseThrow();
         return TenantContext.callAsTenant(shop.tenantId(),
                 () -> vehicles.add(customerId, new VehicleData(normalized, null, null, null)));
+    }
+
+    /**
+     * Dükkâna bir lastik ekler; adı marka, desen ve ebattan üretilir. Açılış stoğunu dükkân
+     * sahibi yazmış sayılır.
+     *
+     * @param size yazıldığı gibi ebat (ör. "205/55 R16")
+     * @param price KDV dahil satış fiyatı (ör. "3250")
+     */
+    public long createTire(Shop shop, String brand, String pattern, String size, Season season, String price,
+            int quantity) {
+        TireData tire = new TireData(pattern, TireSize.parse(size).orElseThrow(), "91", "H", season);
+        ProductData product = new ProductData(ProductKind.TIRE, TireService.productName(brand, tire), brand,
+                new BigDecimal(price), VAT_RATE, null, 0, null);
+        return TenantContext.callAsTenant(shop.tenantId(),
+                () -> catalog.create(product, tire, quantity, shop.ownerId()));
+    }
+
+    /** Dükkâna stok tutulan, lastik olmayan bir ürün ekler. */
+    public long createOtherProduct(Shop shop, String name, String price, int quantity) {
+        ProductData product = new ProductData(ProductKind.OTHER, name, null, new BigDecimal(price), VAT_RATE, null,
+                0, null);
+        return TenantContext.callAsTenant(shop.tenantId(),
+                () -> catalog.create(product, null, quantity, shop.ownerId()));
+    }
+
+    /** Dükkâna bir hizmet ekler (stok tutulmaz). */
+    public long createService(Shop shop, String name, String price) {
+        ProductData product = new ProductData(ProductKind.SERVICE, name, null, new BigDecimal(price), VAT_RATE, null,
+                0, null);
+        return TenantContext.callAsTenant(shop.tenantId(), () -> catalog.create(product, null, 0, shop.ownerId()));
     }
 
     /** Başka hiçbir testin kullanmadığı, Türk kalıbına uyan bir plaka (saklama biçiminde). */

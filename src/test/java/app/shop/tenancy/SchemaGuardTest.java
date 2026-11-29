@@ -75,6 +75,33 @@ class SchemaGuardTest extends IntegrationTest {
     }
 
     @Test
+    void appDatabaseUser_cannotWriteStockQuantity_orChangeMovements() {
+        // Stok adedi yalnızca hareket eklenince, veritabanındaki tetikleyiciyle değişir.
+        assertThat(columnPrivilege("product", "quantity", "UPDATE")).isFalse();
+        assertThat(columnPrivilege("product", "quantity", "INSERT")).isFalse();
+        assertThat(columnPrivilege("product", "tenant_id", "UPDATE")).isFalse();
+        assertThat(columnPrivilege("product", "kind", "UPDATE")).isFalse();
+        assertThat(columnPrivilege("product", "sale_price_gross", "UPDATE")).isTrue();
+
+        // Hareketler yalnızca eklenir.
+        assertThat(tablePrivilege("stock_movement", "INSERT")).isTrue();
+        assertThat(tablePrivilege("stock_movement", "UPDATE")).isFalse();
+        assertThat(tablePrivilege("stock_movement", "DELETE")).isFalse();
+    }
+
+    private Boolean columnPrivilege(String table, String column, String privilege) {
+        return jdbc.sql("select has_column_privilege(current_user, :table, :column, :privilege)")
+                .param("table", table).param("column", column).param("privilege", privilege)
+                .query(Boolean.class).single();
+    }
+
+    private Boolean tablePrivilege(String table, String privilege) {
+        return jdbc.sql("select has_table_privilege(current_user, :table, :privilege)")
+                .param("table", table).param("privilege", privilege)
+                .query(Boolean.class).single();
+    }
+
+    @Test
     void appDatabaseUser_cannotReadMigrationHistory() {
         Boolean granted = jdbc.sql("select has_table_privilege(current_user, 'flyway_schema_history', 'SELECT')")
                 .query(Boolean.class)
