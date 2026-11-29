@@ -58,8 +58,8 @@ public class SaleDrafts {
             }
             boolean insufficient = product.tracksStock() && quantity.isPresent()
                     && quantity.get() > product.getQuantity();
-            lines.add(new LineView(product.getId(), product.getName(), product.tracksStock(), product.getQuantity(),
-                    insufficient, lineTotal));
+            lines.add(new LineView(product.getId(), product.getName(), product.isActive(), product.tracksStock(),
+                    product.getQuantity(), insufficient, lineTotal));
         }
 
         SaleCalculator.Totals totals = null;
@@ -101,12 +101,13 @@ public class SaleDrafts {
     }
 
     /**
+     * @param active ürün satışta mı; pasif ürün sepette kalmışsa kayıt reddedilir
      * @param stock ürünün şu anki stok adedi (hizmette anlamsız)
      * @param insufficient satılan adet stoktan fazla; satış engellenmez, uyarı gösterilir
      * @param lineTotal satır tutarı; adet ya da fiyat geçersizse {@code null}
      */
-    public record LineView(long productId, String name, boolean tracksStock, int stock, boolean insufficient,
-            BigDecimal lineTotal) {
+    public record LineView(long productId, String name, boolean active, boolean tracksStock, int stock,
+            boolean insufficient, BigDecimal lineTotal) {
     }
 
 }

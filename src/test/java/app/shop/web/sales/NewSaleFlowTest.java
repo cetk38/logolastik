@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -27,6 +28,8 @@ import app.shop.customer.CustomerService;
 import app.shop.payment.Payment;
 import app.shop.payment.PaymentMethod;
 import app.shop.payment.PaymentRepository;
+import app.shop.product.ProductData;
+import app.shop.product.ProductKind;
 import app.shop.product.ProductService;
 import app.shop.product.StockMovement;
 import app.shop.product.StockMovementType;
@@ -313,6 +316,33 @@ class NewSaleFlowTest extends IntegrationTest {
         form = press(form, "search-product");
         assertThat(form.buttons()).contains("add:" + tire);
         assertThat(form.get("productQuery")).isEqualTo("lassa");
+    }
+
+    // --- Pasif ürün ---
+
+    @Test
+    void inactiveProduct_isNotFound_andCannotBeAdded() throws Exception {
+        deactivateService();
+
+        assertThat(HtmlForm.buttons(productHits("balans"))).doesNotContain("add:" + service);
+        HtmlForm form = update(open(), "add:" + service);
+
+        assertThat(html).contains("Balans ayarı satıştan kaldırılmış (pasif).");
+        assertThat(form.has("lines[0].productId")).isFalse();
+    }
+
+    @Test
+    void productDeactivatedWhileInTheCart_isMarked_andTheSaleIsRefusedUntilTheLineIsRemoved() throws Exception {
+        HtmlForm form = addProduct(addProduct(open(), "2055516", tire), "balans", service);
+        deactivateService();
+
+        form = press(form, "recalc");
+        assertThat(html).contains("Satıştan kaldırıldı");
+        refused(form, "Balans ayarı satıştan kaldırılmış (pasif). Satırı silin ya da ürünü Stok ekranından yeniden etkinleştirin.");
+        assertThat(saleCount()).isZero();
+
+        long saleId = saved(press(form, "remove:1"));
+        assertThat(inShop(() -> sales.items(saleId))).extracting(SaleItem::getProductId).containsExactly(tire);
     }
 
     // --- Müşteri ---
@@ -759,6 +789,14 @@ class NewSaleFlowTest extends IntegrationTest {
         } finally {
             executor.shutdownNow();
         }
+    }
+
+    private void deactivateService() {
+        inShop(() -> {
+            products.update(service, new ProductData(ProductKind.SERVICE, "Balans ayarı", null, new BigDecimal("150"),
+                    new BigDecimal("20"), null, 0, null), false);
+            return null;
+        });
     }
 
     private List<Payment> paymentsOf(long saleId) {

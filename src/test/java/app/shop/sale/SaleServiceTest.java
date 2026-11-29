@@ -268,6 +268,22 @@ class SaleServiceTest extends IntegrationTest {
         assertThat(item.getVatRate()).isEqualByComparingTo("20");
     }
 
+    @Test
+    void inactiveProduct_cannotBeSold_andNothingIsWritten() {
+        inShop(() -> {
+            products.update(service, new ProductData(ProductKind.SERVICE, "Balans ayarı", null, new BigDecimal("150"),
+                    new BigDecimal("20"), null, 0, null), false);
+            return null;
+        });
+
+        assertThatThrownBy(() -> sell(customerId, new SalePayment.Paid(PaymentMethod.CASH), line(tire, 1, "3250"),
+                line(service, 1, "150"))).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Pasif");
+
+        assertThat(saleCount()).isZero();
+        assertThat(paymentCount()).isZero();
+        assertThat(quantityOf(tire)).isEqualTo(10);
+    }
+
     // --- Stok ---
 
     @Test

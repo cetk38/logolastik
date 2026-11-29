@@ -91,7 +91,7 @@ class NewSaleController {
     String update(@ModelAttribute("form") NewSaleForm form, BindingResult errors,
             @RequestParam(name = "op", required = false) String op, HttpServletRequest request, Model model) {
         form.dropEmptyLines();
-        apply(form, op, model);
+        apply(form, op, errors, model);
         keepSearchResults(form, model);
         model.addAttribute("draft", drafts.view(form));
         return Htmx.wantsFragment(request) ? VIEW + " :: form" : VIEW;
@@ -249,6 +249,9 @@ class NewSaleController {
             if (unitPrice.isEmpty()) {
                 errors.rejectValue("lines[" + i + "].unitPrice", "invalid", "Fiyatı rakamla yazın, ör. 3.250");
             }
+            if (!product.isActive()) {
+                errors.reject("product.inactive", inactiveMessage(product));
+            }
             if (quantity.isPresent() && unitPrice.isPresent()) {
                 calculatorLines.add(new SaleCalculator.Line(quantity.get(), unitPrice.get(), product.getVatRate()));
             }
@@ -328,14 +331,14 @@ class NewSaleController {
 
     // --- Sepet işlemleri ---
 
-    private void apply(NewSaleForm form, String op, Model model) {
+    private void apply(NewSaleForm form, String op, BindingResult errors, Model model) {
         if (op == null) {
             return;
         }
         String[] parts = op.split(":", 2);
         String argument = parts.length > 1 ? parts[1] : null;
         switch (parts[0]) {
-            case "add" -> number(argument).ifPresent(productId -> addProduct(form, productId));
+            case "add" -> number(argument).ifPresent(productId -> addProduct(form, productId, errors));
             case "inc" -> line(form, argument).ifPresent(line -> changeQuantity(line, 1));
             case "dec" -> line(form, argument).ifPresent(line -> changeQuantity(line, -1));
             case "remove" -> line(form, argument).ifPresent(form.getLines()::remove);
@@ -368,9 +371,16 @@ class NewSaleController {
         }
     }
 
-    /** Ürünü sepete ekler; zaten varsa adedini bir artırır. Fiyat ürün kartındaki satış fiyatıdır. */
-    private void addProduct(NewSaleForm form, long productId) {
+    /**
+     * Ürünü sepete ekler; zaten varsa adedini bir artırır. Fiyat ürün kartındaki satış fiyatıdır.
+     * Satıştan kaldırılmış (pasif) ürün eklenmez.
+     */
+    private void addProduct(NewSaleForm form, long productId, BindingResult errors) {
         Product product = products.get(productId);
+        if (!product.isActive()) {
+            errors.reject("product.inactive", inactiveMessage(product));
+            return;
+        }
         Optional<NewSaleForm.Line> existing = form.getLines().stream()
                 .filter(line -> product.getId().equals(line.getProductId()))
                 .findFirst();
@@ -405,6 +415,11 @@ class NewSaleController {
             form.setNewCustomerName(typed);
         }
         form.setCustomerQuery(null);
+    }
+
+    private static String inactiveMessage(Product product) {
+        return "%s satıştan kaldırılmış (pasif). Satırı silin ya da ürünü Stok ekranından yeniden etkinleştirin."
+                .formatted(product.getName());
     }
 
     private static Optional<Long> number(String text) {

@@ -65,8 +65,9 @@ public class SaleService {
      *
      * @param actorId satışı kaydeden kullanıcı
      * @throws NotFoundException müşteri ya da ürünlerden biri yoksa ya da başka dükkâna aitse
-     * @throws IllegalArgumentException satır yoksa, tutarlar geçersizse ya da veresiye kuralları
-     *         sağlanmıyorsa (ekran bunları kaydetmeden önce denetler)
+     * @throws IllegalArgumentException satır yoksa, ürünlerden biri satıştan kaldırılmışsa (pasif),
+     *         tutarlar geçersizse ya da veresiye kuralları sağlanmıyorsa (ekran bunları kaydetmeden
+     *         önce denetler)
      */
     @Transactional
     public Created create(NewSale request, long actorId) {
@@ -86,6 +87,9 @@ public class SaleService {
         List<SaleCalculator.Line> calculatorLines = new ArrayList<>();
         for (NewSale.Line line : request.lines()) {
             Product product = products.get(line.productId());
+            if (!product.isActive()) {
+                throw new IllegalArgumentException("Pasif ürün satılamaz: " + product.getName());
+            }
             lineProducts.add(product);
             // KDV oranı ürün kartından alınır; fiyat satış anında girilen fiyattır.
             calculatorLines.add(new SaleCalculator.Line(line.quantity(), line.unitPriceGross(), product.getVatRate()));
