@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!--/*
+  Ana ekranda bugünün özeti (model özniteliği today: DayReport). Satış toplamı o gün
+  kaydedilen satışlardır; nakit, kart, havale kasadır (alınan − bugün geri verilen);
+  veresiye bugün açılan veresiyedir.
+*/-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<section th:fragment="ozet" class="card mt-5" th:with="net=${today.net()}" aria-labelledby="bugun-baslik">
+    <h2 id="bugun-baslik" class="section-title">Bugün</h2>
+    <p class="mt-1 flex items-baseline justify-between gap-3">
+        <span>Satış <span class="text-slate-500" th:text="|(${today.saleCount})|">(6)</span></span>
+        <span class="text-2xl font-bold whitespace-nowrap" th:text="${@fmt.money(today.salesTotal)}">13.350,00 TL</span>
+    </p>
+    <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+        <div class="flex items-baseline justify-between gap-2">
+            <dt class="text-slate-600">Nakit</dt>
+            <dd class="font-semibold whitespace-nowrap" th:text="${@fmt.money(net.cash)}">7.500,00 TL</dd>
+        </div>
+        <div class="flex items-baseline justify-between gap-2">
+            <dt class="text-slate-600">Kart</dt>
+            <dd class="font-semibold whitespace-nowrap" th:text="${@fmt.money(net.card)}">150,00 TL</dd>
+        </div>
+        <div class="flex items-baseline justify-between gap-2">
+            <dt class="text-slate-600">Havale</dt>
+            <dd class="font-semibold whitespace-nowrap" th:text="${@fmt.money(net.transfer)}">3.500,00 TL</dd>
+        </div>
+        <div class="flex items-baseline justify-between gap-2">
+            <dt class="text-slate-600">Veresiye</dt>
+            <dd class="font-semibold whitespace-nowrap" th:text="${@fmt.money(today.creditOpened)}">2.550,00 TL</dd>
+        </div>
+    </dl>
+    <a sec:authorize="hasRole('OWNER')" th:href="@{/rapor/gun-sonu}" href="/rapor/gun-sonu"
+       class="mt-2 inline-flex min-h-11 items-center font-semibold underline">Gün sonu raporu</a>
+</section>
+</body>
+</html>

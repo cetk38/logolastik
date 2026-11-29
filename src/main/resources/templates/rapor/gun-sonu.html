@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<!--/*
+  Gün sonu: o gün olanlar ("olay günü"). Başka gün yapılmış bir satışın bugünkü iptali bugünün
+  iptallerinde görünür ve geri verilen para bugünün kasasından düşer; satışın yapıldığı günün
+  raporu değişmez. Yazdırılınca menü ve düğmeler basılmaz.
+*/-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Gün sonu', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-4 pb-8 print:max-w-none print:p-0" th:with="net=${report.net()}">
+    <h1 class="text-xl font-bold">Gün sonu</h1>
+
+    <!--/* Gün seçimi: önceki ve sonraki gün; gelecek günlere gidilmez. */-->
+    <nav class="mt-3 flex items-center justify-between gap-2 print:hidden" aria-label="Gün seçimi">
+        <a th:href="@{/rapor/gun-sonu(gun=${previousDay})}" href="#" class="btn-small">‹ Önceki</a>
+        <p class="text-center font-semibold">
+            <span th:text="${@fmt.date(report.day)}">29.11.2026</span>
+            <span th:if="${isToday}" class="block text-xs font-normal text-slate-500">Bugün</span>
+        </p>
+        <a th:if="${nextDay != null}" th:href="@{/rapor/gun-sonu(gun=${nextDay})}" href="#" class="btn-small">Sonraki ›</a>
+        <span th:if="${nextDay == null}" class="btn-small invisible" aria-hidden="true">Sonraki ›</span>
+    </nav>
+    <p class="mt-2 hidden font-semibold print:block" th:text="|Tarih: ${@fmt.date(report.day)}|">Tarih: 29.11.2026</p>
+
+    <p th:if="${report.empty()}" class="card mt-3 text-slate-600">Bu gün için kayıtlı satış, tahsilat ya da iptal yok.</p>
+
+    <th:block th:unless="${report.empty()}">
+        <!--/* Kasa: o gün alınan − o gün geri verilen, yönteme göre. */-->
+        <section class="card mt-3">
+            <h2 class="section-title">Kasa</h2>
+            <dl class="mt-2 space-y-1">
+                <div class="flex items-baseline justify-between gap-3">
+                    <dt>Nakit</dt>
+                    <dd class="text-lg font-bold whitespace-nowrap" th:text="${@fmt.money(net.cash)}">7.500,00 TL</dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-3">
+                    <dt>Kart</dt>
+                    <dd class="text-lg font-bold whitespace-nowrap" th:text="${@fmt.money(net.card)}">150,00 TL</dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-3">
+                    <dt>Havale</dt>
+                    <dd class="text-lg font-bold whitespace-nowrap" th:text="${@fmt.money(net.transfer)}">3.500,00 TL</dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-3 border-t border-slate-200 pt-2">
+                    <dt class="font-semibold">Toplam</dt>
+                    <dd class="text-2xl font-bold whitespace-nowrap" th:text="${@fmt.money(net.total())}">10.150,00 TL</dd>
+                </div>
+            </dl>
+            <p th:unless="${report.refunded().isZero()}" class="mt-2 text-sm text-slate-600">
+                Bugün iptal edilip geri verilen para düşülmüştür (bkz. İptaller).
+            </p>
+        </section>
+
+        <section class="card mt-3">
+            <h2 class="section-title">Satışlar</h2>
+            <dl class="mt-2 space-y-1">
+                <div class="flex items-baseline justify-between gap-3">
+                    <dt><span class="font-semibold" th:text="${report.saleCount}">6</span> satış</dt>
+                    <dd class="text-lg font-bold whitespace-nowrap" th:text="${@fmt.money(report.salesTotal)}">13.350,00 TL</dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-3">
+                    <dt>Açılan veresiye</dt>
+                    <dd class="font-semibold whitespace-nowrap" th:text="${@fmt.money(report.creditOpened)}">2.550,00 TL</dd>
+                </div>
+            </dl>
+            <p class="mt-1 text-sm text-slate-600">Sonradan iptal edilen satışlar da bu güne dahildir.</p>
+            <a th:href="@{/satislar(gun=${report.day})}" href="#"
+               class="mt-1 inline-flex min-h-11 items-center font-semibold underline print:hidden">Satışları gör</a>
+        </section>
+
+        <section class="card mt-3">
+            <h2 class="section-title">Tahsilatlar</h2>
+            <table class="mt-2 w-full text-sm">
+                <thead>
+                <tr class="text-left text-slate-500">
+                    <th class="py-1 font-medium"></th>
+                    <th class="py-1 text-right font-medium">Satışla</th>
+                    <th class="py-1 text-right font-medium">Borç tahsilatı</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <th class="py-1 text-left font-medium">Nakit</th>
+                    <td class="py-1 text-right whitespace-nowrap" th:text="${@fmt.money(report.receivedWithSales.cash)}">7.650,00 TL</td>
+                    <td class="py-1 text-right whitespace-nowrap" th:text="${@fmt.money(report.receivedCollections.cash)}">200,00 TL</td>
+                </tr>
+                <tr>
+                    <th class="py-1 text-left font-medium">Kart</th>
+                    <td class="py-1 text-right whitespace-nowrap" th:text="${@fmt.money(report.receivedWithSales.card)}">150,00 TL</td>
+                    <td class="py-1 text-right whitespace-nowrap" th:text="${@fmt.money(report.receivedCollections.card)}">0,00 TL</td>
+                </tr>
+                <tr>
+                    <th class="py-1 text-left font-medium">Havale</th>
+                    <td class="py-1 text-right whitespace-nowrap" th:text="${@fmt.money(report.receivedWithSales.transfer)}">3.000,00 TL</td>
+                    <td class="py-1 text-right whitespace-nowrap" th:text="${@fmt.money(report.receivedCollections.transfer)}">500,00 TL</td>
+                </tr>
+                <tr class="border-t border-slate-200 font-semibold">
+                    <th class="py-1 text-left">Toplam</th>
+                    <td class="py-1 text-right whitespace-nowrap" th:text="${@fmt.money(report.receivedWithSales.total())}">10.800,00 TL</td>
+                    <td class="py-1 text-right whitespace-nowrap" th:text="${@fmt.money(report.receivedCollections.total())}">700,00 TL</td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="card mt-3">
+            <h2 class="section-title">İptaller</h2>
+            <p th:if="${report.cancelledSaleCount == 0 and report.refunded().isZero()}" class="mt-2 text-slate-600">
+                Bu gün iptal yok.
+            </p>
+            <dl th:unless="${report.cancelledSaleCount == 0 and report.refunded().isZero()}" class="mt-2 space-y-1">
+                <div class="flex items-baseline justify-between gap-3">
+                    <dt><span class="font-semibold" th:text="${report.cancelledSaleCount}">2</span> satış iptali</dt>
+                    <dd class="font-semibold whitespace-nowrap" th:text="${@fmt.money(report.cancelledSalesTotal)}">1.150,00 TL</dd>
+                </div>
+                <div th:each="method : ${methods}"
+                     th:unless="${report.refunded().of(method).signum() == 0}"
+                     class="flex items-baseline justify-between gap-3 text-sm">
+                    <dt th:text="|Geri verilen (${method.label()})|">Geri verilen (Nakit)</dt>
+                    <dd class="whitespace-nowrap" th:text="${@fmt.money(report.refunded().of(method))}">150,00 TL</dd>
+                </div>
+                <div th:unless="${report.cancelledCollections.isZero()}" class="flex items-baseline justify-between gap-3 text-sm text-slate-600">
+                    <dt>Bunun içinde iptal edilen borç tahsilatı</dt>
+                    <dd class="whitespace-nowrap" th:text="${@fmt.money(report.cancelledCollections.total())}">200,00 TL</dd>
+                </div>
+            </dl>
+            <p class="mt-1 text-sm text-slate-600">Başka gün yapılıp bugün iptal edilen satışlar da burada görünür.</p>
+        </section>
+    </th:block>
+
+    <button type="button" data-print class="btn-secondary mt-4 print:hidden">Yazdır</button>
+</main>
+</body>
+</html>
