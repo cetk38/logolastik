@@ -30,6 +30,10 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     /** Dükkânın kullanıcıları: önce sahip, sonra ada göre. */
     List<AppUser> findByTenantIdOrderByRoleAscFullNameAsc(Long tenantId);
 
+    /** Dükkân başına en son giriş: her satır {@code [tenantId, lastLoginAt]} (platform yöneticisi). */
+    @Query("select u.tenantId, max(u.lastLoginAt) from AppUser u where u.tenantId is not null group by u.tenantId")
+    List<Object[]> lastLoginPerTenant();
+
     /** Son başarılı girişi yazar; {@code updated_at} değişmez. */
     @Modifying
     @Transactional

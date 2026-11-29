@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Çalışanlar', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-4 pb-28">
+    <h1 class="text-xl font-bold">Çalışanlar</h1>
+
+    <div th:replace="~{fragments/gecici-parola :: kart}"></div>
+
+    <ul class="mt-3 space-y-2">
+        <li th:each="user : ${users}" class="card" th:classappend="${!user.active} ? 'opacity-70'">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="font-semibold break-words" th:text="${user.fullName}">Mehmet Kaya</p>
+                    <p class="text-sm text-slate-600" th:text="${@fmt.phone(user.phone)}">0532 111 22 33</p>
+                    <p class="mt-1 text-sm text-slate-500">
+                        <span th:if="${user.lastLoginAt != null}" th:text="|Son giriş ${@fmt.dateTime(user.lastLoginAt)}|">Son giriş 29.11.2026 14:05</span>
+                        <span th:if="${user.lastLoginAt == null}">Henüz giriş yapmadı</span>
+                    </p>
+                </div>
+                <span class="shrink-0">
+                    <span th:if="${user.role.name() == 'OWNER'}" class="badge">Sahip</span>
+                    <span th:if="${user.role.name() == 'STAFF' and user.active}" class="badge">Çalışan</span>
+                    <span th:if="${!user.active}" class="badge badge-warning">Pasif</span>
+                </span>
+            </div>
+            <!--/* Sahip yalnızca çalışanları yönetir; kendi hesabı için "Parolamı değiştir". */-->
+            <div th:if="${user.role.name() == 'STAFF'}" class="mt-3 grid grid-cols-2 gap-2">
+                <form th:action="@{/calisanlar/{id}/parola(id=${user.id})}" action="#" method="post">
+                    <button type="submit" class="btn-secondary text-sm">Parolasını sıfırla</button>
+                </form>
+                <form th:if="${user.active}" th:action="@{/calisanlar/{id}/pasif(id=${user.id})}" action="#" method="post">
+                    <button type="submit" class="btn-secondary text-sm text-red-700">Pasife al</button>
+                </form>
+                <form th:unless="${user.active}" th:action="@{/calisanlar/{id}/etkin(id=${user.id})}" action="#" method="post">
+                    <button type="submit" class="btn-secondary text-sm">Etkinleştir</button>
+                </form>
+            </div>
+        </li>
+    </ul>
+
+    <div class="bottom-bar">
+        <div class="mx-auto max-w-xl">
+            <a data-write th:href="@{/calisanlar/yeni}" href="/calisanlar/yeni" class="btn-primary">Çalışan ekle</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

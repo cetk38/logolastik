@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Çalışan ekle', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-8">
+    <a th:href="@{/calisanlar}" href="/calisanlar" class="back-link">‹ Çalışanlar</a>
+    <h1 class="text-xl font-bold">Çalışan ekle</h1>
+    <p class="mt-1 text-sm text-slate-600">
+        Çalışan cep telefonuyla giriş yapar. Parolayı sistem üretir ve kayıttan sonra bir kez gösterir.
+    </p>
+
+    <form th:action="@{/calisanlar}" action="/calisanlar" th:object="${form}" method="post" novalidate
+          class="mt-4 space-y-4">
+        <div>
+            <label for="fullName" class="label">Ad soyad</label>
+            <input type="text" th:field="*{fullName}" class="input" th:errorclass="input-error" autocomplete="off"
+                   autocapitalize="words" autofocus>
+            <p th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" class="field-error">Hata</p>
+        </div>
+        <div>
+            <label for="phone" class="label">Cep telefonu</label>
+            <input type="tel" th:field="*{phone}" class="input" th:errorclass="input-error" inputmode="tel"
+                   autocomplete="off" placeholder="05xx xxx xx xx">
+            <p th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}" class="field-error">Hata</p>
+        </div>
+        <button type="submit" class="btn-primary">Çalışanı ekle</button>
+    </form>
+</main>
+</body>
+</html>

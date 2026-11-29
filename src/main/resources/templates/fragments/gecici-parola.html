@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!--/*
+  Yeni açılan ya da parolası sıfırlanan hesabın geçici parolası. Bir kez gösterilir (flash),
+  saklanmaz. Kullanım: <div th:replace="~{fragments/gecici-parola :: kart}"></div>; model: issued.
+*/-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="kart" th:if="${issued != null}" class="card mt-3 border-amber-300 bg-amber-50" role="status">
+    <p class="font-semibold">
+        <span th:text="${issued.fullName}">Mehmet Kaya</span> için geçici parola
+    </p>
+    <p class="mt-2 rounded-lg border border-amber-300 bg-white px-3 py-2 text-center font-mono text-2xl font-bold tracking-wider select-all"
+       th:text="${issued.temporaryPassword}">abcd2345ef</p>
+    <p class="mt-2 text-sm text-slate-700">
+        Giriş telefonu: <span class="font-semibold" th:text="${@fmt.phone(issued.phone)}">0532 111 22 33</span>.
+        Bu parola bir daha gösterilmez; hemen iletin. Giriş yaptıktan sonra menüdeki
+        “Parolamı değiştir” ile değiştirilebilir.
+    </p>
+</div>
+</body>
+</html>

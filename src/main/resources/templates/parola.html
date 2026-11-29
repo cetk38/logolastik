@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Parolamı değiştir', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-8">
+    <a th:href="@{/}" href="/" class="back-link">‹ Ana ekran</a>
+    <h1 class="text-xl font-bold">Parolamı değiştir</h1>
+
+    <form th:action="@{/parola}" action="/parola" th:object="${form}" method="post" novalidate class="mt-4 space-y-4">
+        <div>
+            <label for="currentPassword" class="label">Şu anki parola</label>
+            <input type="password" th:field="*{currentPassword}" class="input" th:errorclass="input-error"
+                   autocomplete="current-password" autofocus>
+            <p th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}" class="field-error">Hata</p>
+        </div>
+        <div>
+            <label for="newPassword" class="label">Yeni parola</label>
+            <input type="password" th:field="*{newPassword}" class="input" th:errorclass="input-error"
+                   autocomplete="new-password">
+            <p class="field-hint">En az 8 karakter.</p>
+            <p th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}" class="field-error">Hata</p>
+        </div>
+        <div>
+            <label for="newPasswordAgain" class="label">Yeni parola (yeniden)</label>
+            <input type="password" th:field="*{newPasswordAgain}" class="input" th:errorclass="input-error"
+                   autocomplete="new-password">
+            <p th:if="${#fields.hasErrors('newPasswordAgain')}" th:errors="*{newPasswordAgain}" class="field-error">Hata</p>
+        </div>
+        <button type="submit" data-allow class="btn-primary">Parolayı değiştir</button>
+    </form>
+</main>
+</body>
+</html>
