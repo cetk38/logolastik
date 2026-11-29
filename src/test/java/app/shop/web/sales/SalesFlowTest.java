@@ -246,7 +246,7 @@ class SalesFlowTest extends IntegrationTest {
         long saleId = fixtures.createSale(shop, null, null, CASH, line(tire, 2, "3250"));
 
         mvc.perform(post("/satislar/" + saleId + "/iptal").session(owner).param("reason", "Deneme"))
-                .andExpect(status().isForbidden());
+                .andExpect(redirectedUrl("/giris?sure"));
 
         assertThat(inShop(() -> sales.get(saleId)).getStatus()).isEqualTo(SaleStatus.COMPLETED);
     }

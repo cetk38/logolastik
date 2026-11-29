@@ -506,7 +506,7 @@ class TireHotelFlowTest extends IntegrationTest {
                 "/lastik-oteli/" + id + "/etiket" }) {
             mvc.perform(get(url)).andExpect(redirectedUrl("/giris"));
         }
-        mvc.perform(post("/lastik-oteli/" + id + "/teslim").session(staff)).andExpect(status().isForbidden());
+        mvc.perform(post("/lastik-oteli/" + id + "/teslim").session(staff)).andExpect(redirectedUrl("/giris?sure"));
         assertThat(inShop(() -> storages.get(id)).isReturned()).isFalse();
     }
 

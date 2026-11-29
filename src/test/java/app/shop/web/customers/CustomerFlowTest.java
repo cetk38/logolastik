@@ -444,8 +444,10 @@ class CustomerFlowTest extends IntegrationTest {
 
     @Test
     void savingWithoutCsrfToken_isRejected() throws Exception {
+        // Form anahtarı (CSRF) yoksa kayıt yazılmaz; süresi dolmuş form gibi giriş sayfasına gidilir.
         mvc.perform(post("/musteriler").session(owner).param("fullName", "Hasan Öztürk"))
-                .andExpect(status().isForbidden());
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .redirectedUrl("/giris?sure"));
 
         assertThat(customerCount()).isZero();
     }

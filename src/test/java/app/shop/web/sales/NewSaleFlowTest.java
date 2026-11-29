@@ -734,7 +734,7 @@ class NewSaleFlowTest extends IntegrationTest {
                 .andExpect(redirectedUrl("/giris"));
 
         HtmlForm form = addProduct(open(), "balans", service);
-        mvc.perform(form.post("/satis").session(staff)).andExpect(status().isForbidden());
+        mvc.perform(form.post("/satis").session(staff)).andExpect(redirectedUrl("/giris?sure"));
         assertThat(saleCount()).isZero();
     }
 

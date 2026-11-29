@@ -287,7 +287,7 @@ class DebtFlowTest extends IntegrationTest {
         mvc.perform(get("/musteriler/" + hasan + "/tahsilat")).andExpect(redirectedUrl("/giris"));
 
         mvc.perform(openForm(hasan, null).set("amount", "100").post("/musteriler/" + hasan + "/tahsilat")
-                .session(staff)).andExpect(status().isForbidden());
+                .session(staff)).andExpect(redirectedUrl("/giris?sure"));
         assertThat(collectionsOf(hasan)).isEmpty();
     }
 

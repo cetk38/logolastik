@@ -172,7 +172,8 @@ class LoginFlowTest extends IntegrationTest {
     void logout_needsPostWithCsrf_andEndsTheSession() throws Exception {
         MockHttpSession session = logIn(fixtures.createShop().ownerPhone(), Fixtures.PASSWORD);
 
-        mvc.perform(post("/cikis").session(session)).andExpect(status().isForbidden());
+        // Form anahtarı (CSRF) olmadan çıkış yapılmaz: süresi dolmuş form gibi karşılanır.
+        mvc.perform(post("/cikis").session(session)).andExpect(redirectedUrl("/giris?sure"));
         mvc.perform(get("/").session(session)).andExpect(status().isOk());
 
         mvc.perform(post("/cikis").session(session).with(csrf())).andExpect(redirectedUrl("/giris?cikis"));
@@ -183,8 +184,11 @@ class LoginFlowTest extends IntegrationTest {
     void loginWithoutCsrfToken_isRejected() throws Exception {
         Shop shop = fixtures.createShop();
 
+        // Reddedilir ama 403 hata sayfası yerine giriş sayfası açıklamayla açılır.
         mvc.perform(post("/giris").param("phone", shop.ownerPhone()).param("password", Fixtures.PASSWORD))
-                .andExpect(status().isForbidden());
+                .andExpect(redirectedUrl("/giris?sure"))
+                .andExpect(org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers
+                        .unauthenticated());
     }
 
     @Test

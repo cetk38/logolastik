@@ -738,7 +738,7 @@ class StockFlowTest extends IntegrationTest {
                 .param("countedQuantity", "1").param("reason", "x")).andExpect(status().isNotFound());
         mvc.perform(get("/stok/abc").session(owner)).andExpect(status().isNotFound());
         mvc.perform(post("/stok").session(owner).param("kind", "OTHER").param("name", "Jetonsuz")
-                .param("salePrice", "1")).andExpect(status().isForbidden());
+                .param("salePrice", "1")).andExpect(redirectedUrl("/giris?sure"));
     }
 
     @Test
