@@ -9,6 +9,7 @@ import static org.springframework.security.test.web.servlet.response.SecurityMoc
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -104,6 +105,63 @@ class LoginFlowTest extends IntegrationTest {
     }
 
     @Test
+    void anonymousHtmxRequest_isSentBackToItsPage_insteadOfGettingTheLoginPageAsAFragment() throws Exception {
+        // Sayfası bilinmiyorsa giriş sayfasına
+        mvc.perform(get("/musteriler").param("q", "a").header("HX-Request", "true"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("HX-Redirect", "/giris"))
+                .andExpect(content().string(""));
+        // Sayfası biliniyorsa o sayfaya (sayfa da girişe yönlendirir, girişten sonra oraya dönülür)
+        mvc.perform(get("/musteriler/denetim/telefon").param("phone", "0532").header("HX-Request", "true")
+                        .header("HX-Current-URL", "http://localhost/musteriler/yeni"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("HX-Redirect", "/musteriler/yeni"));
+        // Başka bir siteye yönlendirme yapılamaz
+        mvc.perform(get("/musteriler").header("HX-Request", "true")
+                        .header("HX-Current-URL", "http://kotu.example//kotu.example/sayfa"))
+                .andExpect(header().string("HX-Redirect", "/giris"));
+    }
+
+    @Test
+    void afterLogin_userReturnsToThePageTheyAskedFor() throws Exception {
+        Shop shop = fixtures.createShop();
+        MockHttpSession session = new MockHttpSession();
+
+        mvc.perform(get("/musteriler?q=ahmet").session(session)).andExpect(redirectedUrl("/giris"));
+
+        // Saklanan adres tam adres olarak döner.
+        logInWith(session, shop).andExpect(redirectedUrl("http://localhost/musteriler?q=ahmet"));
+    }
+
+    @Test
+    void afterLogin_userIsNotSentToAFragmentOrAFormSubmission() throws Exception {
+        Shop shop = fixtures.createShop();
+
+        // Oturum bitmişken gelen htmx parçası isteği saklanmaz.
+        MockHttpSession afterHtmx = new MockHttpSession();
+        mvc.perform(get("/musteriler/denetim/telefon").param("phone", "0532").header("HX-Request", "true")
+                .session(afterHtmx)).andExpect(status().isUnauthorized());
+        logInWith(afterHtmx, shop).andExpect(redirectedUrl("/"));
+
+        // Form gönderimi de saklanmaz.
+        MockHttpSession afterPost = new MockHttpSession();
+        mvc.perform(post("/musteriler").param("fullName", "Hasan").with(csrf()).session(afterPost))
+                .andExpect(redirectedUrl("/giris"));
+        logInWith(afterPost, shop).andExpect(redirectedUrl("/"));
+    }
+
+    @Test
+    void faviconRequest_doesNotBecomeThePageToReturnTo() throws Exception {
+        Shop shop = fixtures.createShop();
+        MockHttpSession session = new MockHttpSession();
+
+        // Tarayıcı bunu kendiliğinden ister; girişe yönlenmez, 404 döner.
+        mvc.perform(get("/favicon.ico").session(session)).andExpect(status().isNotFound());
+
+        logInWith(session, shop).andExpect(redirectedUrl("/"));
+    }
+
+    @Test
     void loggedInUser_openingLoginPage_isSentHome() throws Exception {
         MockHttpSession session = logIn(fixtures.createShop().ownerPhone(), Fixtures.PASSWORD);
 
@@ -157,6 +215,11 @@ class LoginFlowTest extends IntegrationTest {
         MockHttpSession session = logIn(fixtures.createShop().ownerPhone(), Fixtures.PASSWORD);
 
         mvc.perform(get("/boyle-bir-sayfa-yok").session(session)).andExpect(status().isNotFound());
+    }
+
+    private ResultActions logInWith(MockHttpSession session, Shop shop) throws Exception {
+        return mvc.perform(post("/giris").session(session).with(csrf())
+                .param("phone", shop.ownerPhone()).param("password", Fixtures.PASSWORD));
     }
 
     private MockHttpSession logIn(String phone, String password) throws Exception {
