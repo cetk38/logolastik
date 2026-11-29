@@ -30,7 +30,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 class PasswordController {
 
-    private static final String LOCKED = "Çok fazla hatalı deneme. 15 dakika sonra yeniden deneyin.";
+    private static final String LOCKED = "Çok fazla hatalı deneme. %d dakika sonra yeniden deneyin.";
 
     private final UserService users;
     private final LoginAttempts attempts;
@@ -66,15 +66,16 @@ class PasswordController {
             @AuthenticationPrincipal AppUserPrincipal user, HttpServletRequest request, RedirectAttributes redirect) {
         form.validate(errors);
         if (!errors.hasErrors()) {
-            if (attempts.passwordChangeLocked(user.id())) {
-                // Kilitliyken doğru parola da denenmez.
-                errors.rejectValue("currentPassword", "locked", LOCKED);
+            // Deneme hakkı parola denetlenmeden önce ayrılır: aynı anda gönderilen istekler de
+            // sınırı aşamaz; kilitliyken doğru parola da denenmez.
+            if (!attempts.tryPasswordChange(user.id())) {
+                errors.rejectValue("currentPassword", "locked", LOCKED.formatted(attempts.lockoutMinutes()));
             } else if (users.changeOwnPassword(user.id(), form.getCurrentPassword(), form.getNewPassword())) {
                 attempts.passwordChangeSucceeded(user.id());
             } else {
                 boolean lockedNow = attempts.passwordChangeFailed(user.id());
                 errors.rejectValue("currentPassword", "wrong",
-                        lockedNow ? LOCKED : "Şu anki parola hatalı; yeniden yazın");
+                        lockedNow ? LOCKED.formatted(attempts.lockoutMinutes()) : "Şu anki parola hatalı; yeniden yazın");
             }
         }
         if (errors.hasErrors()) {

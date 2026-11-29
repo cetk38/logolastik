@@ -10,7 +10,7 @@
     </p>
     <!--/* Kilit iletisi kayıtlı olmayan telefonda da aynıdır: numaranın varlığı belli edilmez. */-->
     <p th:if="${param.kilit}" role="alert" class="alert-error mt-6">
-        Çok fazla hatalı deneme. 15 dakika sonra yeniden deneyin.
+        Çok fazla hatalı deneme. <span th:text="${lockMinutes}">15</span> dakika sonra yeniden deneyin.
     </p>
     <p th:if="${param.sure}" role="status" class="alert-info mt-6">
         Oturumunuzun süresi doldu. Yeniden giriş yapın; son işleminiz kaydedilmedi.

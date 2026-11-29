@@ -37,6 +37,9 @@ spring:
           max-age: 365d
 
 server:
+  tomcat:
+    # Formlar küçüktür (en büyüğü 50 satırlık satış); büyük gövdeler belleği şişirmesin.
+    max-http-form-post-size: 256KB
   servlet:
     session:
       # Usta telefonda her gün yeniden giriş yapmasın.

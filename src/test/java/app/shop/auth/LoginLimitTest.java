@@ -72,6 +72,24 @@ class LoginLimitTest extends IntegrationTest {
 
     // --- Telefon başına ---
 
+    /**
+     * Sınır adres eşleşmesine değil kimlik doğrulamaya bağlıdır: adresi kodlanmış harfle yazmak
+     * (Spring Security yine giriş sayar) kilidi atlatmaz.
+     */
+    @Test
+    void encodedLoginAddress_cannotBypassTheLock() throws Exception {
+        String ip = "198.51.100.200";
+        failFiveTimes(shop.ownerPhone(), ip);
+
+        mvc.perform(post("/g%69ris").with(csrf()).param("phone", shop.ownerPhone())
+                        .param("password", Fixtures.PASSWORD)
+                        .with(request -> {
+                            request.setRemoteAddr(ip);
+                            return request;
+                        }))
+                .andExpect(unauthenticated());
+    }
+
     @Test
     void fourFailuresStillAllowLogin_theFifthLocks_evenTheRightPassword() throws Exception {
         String ip = "10.0.1.1";
@@ -87,8 +105,8 @@ class LoginLimitTest extends IntegrationTest {
         // Başka IP'den de kilitli: kilit telefona aittir.
         login(shop.ownerPhone(), Fixtures.PASSWORD, "10.0.1.2")
                 .andExpect(redirectedUrl("/giris?kilit")).andExpect(unauthenticated());
-        assertThat(mvc.perform(get("/giris?kilit")).andReturn().getResponse().getContentAsString())
-                .contains(LOCKED_MESSAGE).doesNotContain("Telefon ya da parola hatalı");
+        assertThat(mvc.perform(get("/giris?kilit")).andReturn().getResponse().getContentAsString()
+                .replaceAll("<[^>]+>", "")).contains(LOCKED_MESSAGE).doesNotContain("Telefon ya da parola hatalı");
     }
 
     @Test

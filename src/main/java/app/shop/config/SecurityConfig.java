@@ -5,8 +5,9 @@ import java.time.Instant;
 
 import app.shop.auth.AppUserPrincipal;
 import app.shop.auth.AuthSession;
+import app.shop.auth.LimitedAuthenticationProvider;
 import app.shop.auth.LoginAttempts;
-import app.shop.auth.LoginLimitFilter;
+import app.shop.auth.LoginLockedException;
 import app.shop.auth.Role;
 import app.shop.user.AppUserRepository;
 import app.shop.web.Htmx;
@@ -21,9 +22,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -32,7 +37,6 @@ import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 
@@ -48,8 +52,12 @@ class SecurityConfig {
     /** Oturum bitince ya da form anahtarı (CSRF) geçersizken gelen kayıt isteğinin gönderildiği adres. */
     private static final String EXPIRED_URL = "/giris?sure";
 
+    /** Kilitli girişte dönülen adres. */
+    private static final String LOCKED_URL = "/giris?kilit";
+
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, AppUserRepository users, LoginAttempts attempts)
+    SecurityFilterChain securityFilterChain(HttpSecurity http, AppUserRepository users, LoginAttempts attempts,
+            UserDetailsService userDetailsService, PasswordEncoder passwordEncoder)
             throws Exception {
         // Girişten sonra dönülecek sayfa. Yalnızca gerçek sayfa istekleri saklanır: htmx
         // parçası ya da form gönderimi saklanırsa kullanıcı girişten sonra yarım bir
@@ -69,8 +77,6 @@ class SecurityConfig {
                 Instant now = Instant.now();
                 request.getSession().setAttribute(AuthSession.LOGIN_AT, now);
                 if (authentication.getPrincipal() instanceof AppUserPrincipal user) {
-                    // Başarılı giriş telefonun hatalı deneme sayacını sıfırlar (IP sayacı kalır).
-                    attempts.loginSucceeded(user.getUsername());
                     try {
                         users.recordLogin(user.id(), now);
                     } catch (RuntimeException ex) {
@@ -83,12 +89,18 @@ class SecurityConfig {
         };
         afterLogin.setRequestCache(requestCache);
 
-        // Hatalı giriş telefon ve IP sayacına yazılır. Hangi alanın yanlış olduğu söylenmez:
-        // her hata aynı adrese döner; bu deneme kilitlediyse kilit iletisi gösterilir.
-        AuthenticationFailureHandler loginFailed = (request, response, exception) -> {
-            boolean lockedNow = attempts.loginFailed(request.getParameter(PHONE_PARAMETER), request.getRemoteAddr());
-            response.sendRedirect(request.getContextPath() + (lockedNow ? LoginLimitFilter.LOCKED_URL : "/giris?hata"));
-        };
+        // Hatalı giriş: hangi alanın yanlış olduğu söylenmez, her hata aynı adrese döner. Telefon
+        // ya da IP kilitliyse (ya da bu deneme kilitlediyse) kilit iletisi gösterilir.
+        AuthenticationFailureHandler loginFailed = (request, response, exception) ->
+                response.sendRedirect(request.getContextPath()
+                        + (exception instanceof LoginLockedException ? LOCKED_URL : "/giris?hata"));
+
+        // Giriş denemesi sınırı kimlik doğrulamanın içindedir: adres nasıl yazılırsa yazılsın
+        // (ör. kodlanmış harfle) atlanamaz; deneme, parola denetlenmeden önce sayılır.
+        DaoAuthenticationProvider passwords = new DaoAuthenticationProvider(userDetailsService);
+        passwords.setPasswordEncoder(passwordEncoder);
+        AuthenticationManager authenticationManager = new ProviderManager(
+                new LimitedAuthenticationProvider(passwords, attempts));
 
         // Erişim reddi. Süresi dolmuş ya da bozuk form anahtarı (CSRF) bir yetki sorunu değil:
         // kullanıcı genellikle oturumu bitmiş eski bir sayfadan gönderiyordur. htmx isteğinde
@@ -107,9 +119,7 @@ class SecurityConfig {
         };
 
         http
-                // Kilitli telefon ya da IP'den gelen giriş parolaya bakılmadan reddedilir.
-                .addFilterBefore(new LoginLimitFilter(attempts, LOGIN_PAGE, PHONE_PARAMETER),
-                        UsernamePasswordAuthenticationFilter.class)
+                .authenticationManager(authenticationManager)
                 .requestCache(cache -> cache.requestCache(requestCache))
                 // Oturum yokken: sayfa isteği giriş sayfasına yönlenir. htmx isteğinde ise
                 // giriş sayfası sayfanın bir parçasına gömülmesin diye tarayıcı, isteğin
