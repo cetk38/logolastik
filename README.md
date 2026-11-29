@@ -12,7 +12,8 @@ tarayıcıdan kullanılır.
 
 ## Canlı kurulum
 
-Boş bir Linux sunucusunda (Ubuntu 24.04 ile denendi) yaklaşık 15 dakika sürer.
+Boş bir Linux sunucusunda yaklaşık 15 dakika sürer. Komutlar `root` kullanıcısıyla (ya da başına
+`sudo` koyarak) çalıştırılır.
 
 **Gerekenler**
 
@@ -49,15 +50,15 @@ cd shop
 ### 3. Ayarları yazın
 
 ```bash
-cp .env.example .env
+cp .env.example .env && chmod 600 .env
 ```
 
-`.env` dosyasını açın (`nano .env`) ve şunları yapın:
+`.env` dosyasını açın (`nano .env`) ve **ilk başlatmadan önce** şunları yapın (veritabanı
+kullanıcıları ilk başlatmada bu parolalarla kurulur):
 
 1. `COMPOSE_FILE=...` ve `APP_DOMAIN=...` satırlarının başındaki `#` işaretini kaldırın;
-   `APP_DOMAIN`'e alan adınızı yazın.
-2. `SPRING_PROFILES_ACTIVE=prod` yapın.
-3. Bütün parolaları yeniden üretin: `POSTGRES_PASSWORD`, `DB_OWNER_PASSWORD`, `DB_APP_PASSWORD`,
+   `APP_DOMAIN`'e alan adınızı yazın. (Canlı eki uygulamayı her zaman `prod` profiliyle açar.)
+2. Bütün parolaları yeniden üretin: `POSTGRES_PASSWORD`, `DB_OWNER_PASSWORD`, `DB_APP_PASSWORD`,
    `PLATFORM_ADMIN_PASSWORD`. Her biri için aşağıdaki komutun çıktısını kullanın (her seferinde
    farklı bir değer üretir):
 
@@ -65,12 +66,16 @@ cp .env.example .env
    openssl rand -base64 24 | tr -d '/+=' | cut -c1-20
    ```
 
-4. `PLATFORM_ADMIN_PHONE`'a kendi cep telefonunuzu `5XXXXXXXXX` biçiminde (başında 0 olmadan)
+3. `PLATFORM_ADMIN_PHONE`'a kendi cep telefonunuzu `5XXXXXXXXX` biçiminde (başında 0 olmadan)
    yazın; platform yönetimine bununla girersiniz.
-5. İsterseniz `APP_PRODUCT_NAME`'i ve yedek ayarlarını (`YEDEK_SAATI`, `YEDEK_GUN`) değiştirin.
+4. İsterseniz `APP_PRODUCT_NAME`'i ve yedek ayarlarını (`YEDEK_SAATI`, `YEDEK_GUN`) değiştirin.
 
 `.env` gizlidir: kimseyle paylaşmayın, depoya eklemeyin. Parolalardan biri örnek değerde kalırsa
 uygulama açılmaz ve günlükte hangisi olduğunu yazar.
+
+> Yanlışlıkla örnek parolalarla başlattıysanız ve henüz hiç veri girmediyseniz: `docker compose
+> down -v` ile her şeyi silin, `.env`'yi düzeltin ve yeniden başlatın. (Veritabanı kullanıcıları
+> yalnızca ilk başlatmada kurulduğu için `.env`'yi sonradan düzeltmek tek başına yetmez.)
 
 ### 4. Başlatın
 
@@ -117,7 +122,9 @@ Veritabanı değişiklikleri (göçler) uygulama açılırken kendiliğinden uyg
 
 - Her gece `YEDEK_SAATI`'nde (varsayılan 03:00, İstanbul) veritabanının tamamı yedeklenir.
 - Yedekler sunucuda proje klasöründeki `yedekler/` klasörüne yazılır
-  (`shop-2026-11-29-0300.dump` gibi). `YEDEK_GUN`'den (varsayılan 14) eski olanlar silinir.
+  (`shop-2026-11-29-030000.dump` gibi); yalnızca `root` okuyabilir. Her yedek alındıktan sonra
+  okunabilirliği denetlenir; `YEDEK_GUN`'den (varsayılan 14) eski olanlar ancak yeni yedek sağlam
+  alındıktan sonra silinir. Yedek alınamazsa günlüğe "YEDEK ALINAMADI" ve ne yapılacağı yazılır.
 - **Sunucu bozulursa yedekler de gider.** Yedekleri düzenli olarak başka bir yere kopyalayın.
   Örneğin kendi bilgisayarınızdan:
 
@@ -152,20 +159,22 @@ Veritabanı seçilen yedekteki hâline döner; **o yedekten sonra girilen bütü
 2. Geri yükleyin (dosya adını kendi seçtiğinizle değiştirin):
 
    ```bash
-   ./docker/backup/geri-yukle.sh yedekler/shop-2026-11-29-0300.dump
+   ./docker/backup/geri-yukle.sh yedekler/shop-2026-11-29-030000.dump
    ```
 
    Betik onay ister (`EVET` yazın). Sonra şunları yapar:
-   - Uygulamayı durdurur.
    - Şu anki durumun yedeğini `yedekler/geri-yukleme-oncesi-*.dump` olarak alır; yanlış dosya
-     seçtiyseniz bu dosyayla aynı yoldan geri dönebilirsiniz.
-   - Veritabanını silip seçilen yedekten kurar.
-   - Uygulamayı yeniden açar.
+     seçtiyseniz bu dosyayla aynı yoldan geri dönebilirsiniz. (Bu dosyalar kendiliğinden silinmez.)
+   - Uygulamayı durdurur.
+   - Seçilen yedeği önce ayrı bir veritabanına kurar; yalnızca bu tam başarılıysa asıl
+     veritabanının yerini alır. Yedek bozuksa ya da yarım kopyalanmışsa "GERİ YÜKLEME YAPILAMADI"
+     yazar ve veritabanına dokunmaz.
+   - Her durumda uygulamayı yeniden açar.
 
 3. Siteye girip son kayıtları denetleyin (ör. **Satışlar** ve **Gün sonu**).
 
 Yedek başka bir makineden geliyorsa önce sunucuya kopyalayın (ör. `scp yedek.dump
-kullanici@sunucu:shop/yedekler/`). Yedekler aynı `.env` kullanıcı adlarıyla (`DB_OWNER_USER`,
+root@sunucu:shop/yedekler/`). Yedekler aynı `.env` kullanıcı adlarıyla (`DB_OWNER_USER`,
 `DB_APP_USER`) kurulmuş bir sistemden alınmış olmalıdır.
 
 **Sunucu tamamen kaybolduysa:** yeni bir sunucuda [Canlı kurulum](#canlı-kurulum) adımlarını
@@ -186,7 +195,8 @@ docker compose logs app --tail 200
 |---|---|
 | `app` sürekli yeniden başlıyor, günlükte "Canlı ortam açılamadı" | `.env`'de örnek ya da kısa parola kalmış; yazan değişkeni düzeltip `docker compose up -d` yapın. |
 | Site açılmıyor, `caddy` günlüğünde sertifika hatası | Alan adının A kaydı sunucuyu göstermiyor ya da 80/443 kapalı. `docker compose logs caddy --tail 50` |
-| Giriş sayfasında "Çok fazla hatalı deneme" | Aynı telefonla 15 dakikada 5 hatalı deneme yapıldı; 15 dakika bekleyin. |
+| Giriş sayfasında "Çok fazla hatalı deneme" | Aynı telefonla 15 dakikada 5 hatalı deneme yapıldı; 15 dakika bekleyin. (Biri sizin numaranızla bilerek deniyorsa kilit tekrar edebilir; açık oturumlar etkilenmez.) |
+| `backup` günlüğünde "YEDEK ALINAMADI" | Yazan nedene bakın; çoğunlukla `.env`'deki `DB_OWNER_PASSWORD` ilk kurulumdakinden farklıdır ya da disk doludur (`df -h`). Elle yedekle (`docker compose exec backup /scripts/yedek.sh simdi`) düzeldiğini görün. |
 | Dükkânda sarı şerit: "Aboneliğiniz ... sona erdi" | Platform yönetiminde dükkânın abonelik bitişini ileri alın. |
 | Etiketteki QR başka bir adres açıyor | `APP_DOMAIN` doğru mu ve siteye bu adla mı giriliyor, denetleyin. |
 
