@@ -1,16 +1,26 @@
 <!DOCTYPE html>
+<!--/*
+  Hata sayfası (Spring Boot'un hata denetleyicisi doldurur: status). İç ayrıntı (ileti, yığın)
+  hiçbir zaman gösterilmez; kullanıcıya ne yapacağı söylenir. Oturum yoksa menü görünmez.
+*/-->
 <html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Hata', ~{::main})}">
 <body>
 <main class="mx-auto max-w-sm px-5 py-10 text-center">
     <h1 class="text-xl font-bold" th:switch="${status}">
+        <span th:case="400">İstek anlaşılamadı.</span>
         <span th:case="403">Bu sayfayı açma yetkiniz yok.</span>
         <span th:case="404">Aradığınız sayfa bulunamadı.</span>
+        <span th:case="405">Bu işlem bu adreste yapılamaz.</span>
+        <span th:case="429">Çok fazla deneme yapıldı.</span>
         <span th:case="*">Bir sorun oluştu.</span>
     </h1>
     <p class="mt-2 text-slate-600" th:switch="${status}">
+        <span th:case="400">Sayfayı yenileyip yeniden deneyin. Form eski kaldıysa baştan doldurun.</span>
         <span th:case="403">Farklı bir hesapla giriş yapmanız gerekebilir.</span>
-        <span th:case="404">Adresi kontrol edin ya da ana ekrana dönün.</span>
-        <span th:case="*">Biraz sonra yeniden deneyin. Sorun sürerse bize haber verin.</span>
+        <span th:case="404">Adresi kontrol edin ya da ana ekrana dönün. Kayıt başka bir dükkâna ait olabilir.</span>
+        <span th:case="405">Ana ekrana dönüp işlemi menüden yeniden başlatın.</span>
+        <span th:case="429">Biraz bekleyip yeniden deneyin.</span>
+        <span th:case="*">Biraz sonra yeniden deneyin. Sorun sürerse yaptığınız işlemi ve saati bize bildirin.</span>
     </p>
     <a th:href="@{/}" href="/" class="btn-secondary mt-6">Ana ekrana dön</a>
 </main>

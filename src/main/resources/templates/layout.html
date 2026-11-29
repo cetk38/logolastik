@@ -92,5 +92,17 @@
 
 <main th:replace="${content}">Sayfa içeriği</main>
 
+<!--/*
+  htmx isteği hata verince (sunucu hatası, bağlantı kopması) ekranda hiçbir şey değişmez;
+  bu uyarı kullanıcıya ne yapacağını söyler. Gösterip gizlemeyi app.js yapar.
+*/-->
+<div id="istek-hatasi" hidden role="alert"
+     class="fixed inset-x-0 bottom-24 z-30 mx-auto max-w-xl px-4 print:hidden">
+    <p class="alert-error flex items-center justify-between gap-3 shadow-lg">
+        <span>Bir sorun oluştu; işlem tamamlanmadı. Sayfayı yenileyip yeniden deneyin.</span>
+        <button type="button" data-reload class="btn-small shrink-0">Yenile</button>
+    </p>
+</div>
+
 </body>
 </html>

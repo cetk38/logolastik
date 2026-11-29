@@ -16,6 +16,27 @@ document.addEventListener("submit", (event) => {
   form.dataset.submitting = "true";
 });
 
+// htmx isteği hata verince (5xx, 4xx ya da bağlantı yok) uyarı gösterilir; yönlendirme
+// başlığı (HX-Redirect) taşıyan yanıtları htmx zaten kendisi işler.
+function showRequestError(event) {
+  const xhr = event.detail && event.detail.xhr;
+  if (xhr && xhr.getResponseHeader && xhr.getResponseHeader("HX-Redirect")) {
+    return;
+  }
+  const box = document.getElementById("istek-hatasi");
+  if (box) {
+    box.hidden = false;
+  }
+}
+document.addEventListener("htmx:responseError", showRequestError);
+document.addEventListener("htmx:sendError", showRequestError);
+
+document.addEventListener("click", (event) => {
+  if (event.target instanceof Element && event.target.closest("[data-reload]")) {
+    window.location.reload();
+  }
+});
+
 // "Yazdır" düğmeleri (data-print): tarayıcının yazdırma penceresini açar.
 document.addEventListener("click", (event) => {
   if (event.target instanceof Element && event.target.closest("[data-print]")) {
