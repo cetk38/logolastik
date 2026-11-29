@@ -33,12 +33,27 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    env_file: .env
+    # Yalnızca uygulamanın gerektirdiği ayarlar verilir (ör. PostgreSQL süper kullanıcı parolası
+    # uygulamaya gitmez). Değerler proje kökündeki .env dosyasından okunur.
     environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      APP_PRODUCT_NAME: ${APP_PRODUCT_NAME:-[ÜRÜN ADI]}
       DB_HOST: db
       DB_PORT: "5432"
+      DB_NAME: ${DB_NAME}
+      DB_OWNER_USER: ${DB_OWNER_USER}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+      DB_APP_USER: ${DB_APP_USER}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      PLATFORM_ADMIN_PHONE: ${PLATFORM_ADMIN_PHONE:-}
+      PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD:-}
+      PLATFORM_ADMIN_NAME: ${PLATFORM_ADMIN_NAME:-Platform Yöneticisi}
+      DEV_SEED_PASSWORD: ${DEV_SEED_PASSWORD:-}
+    # Düzgün kapanış (20 sn) bitmeden kapsayıcı öldürülmesin.
+    stop_grace_period: 30s
     ports:
-      - "8080:8080"
+      # Yalnızca bu makineden (geliştirme); canlı eki bu kapıyı tamamen kapatır.
+      - "127.0.0.1:8080:8080"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
       interval: 10s

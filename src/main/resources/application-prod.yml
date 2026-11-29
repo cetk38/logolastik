@@ -1,10 +1,12 @@
 # Canlı ortam (SPRING_PROFILES_ACTIVE=prod). Uygulama bir ters vekilin (Caddy) arkasında,
 # yalnızca HTTPS ile çalışır; bkz. compose.prod.yaml ve README.
 server:
-  # Caddy'nin gönderdiği X-Forwarded-* başlıkları okunur: istemcinin IP'si (giriş sınırı),
-  # HTTPS ve alan adı (etiketteki QR adresi) doğru görünür. Uygulamanın kapısı dışarıya
-  # açık OLMAMALIDIR; yoksa bu başlıklar sahte gönderilebilir (compose.prod.yaml kapatır).
-  forward-headers-strategy: framework
+  # Caddy'nin yazdığı X-Forwarded-For ve X-Forwarded-Proto okunur (Tomcat RemoteIpValve):
+  # istemcinin IP'si (giriş sınırı) ve HTTPS doğru görünür; alan adı Host başlığından gelir
+  # (etiketteki QR adresi). Yalnızca iç ağdaki vekilden (Caddy) gelen başlığa güvenilir;
+  # "Forwarded" gibi istemcinin gönderebileceği başka başlıklar okunmaz. Uygulamanın kapısı
+  # yine de dışarıya açık OLMAMALIDIR (compose.prod.yaml kapatır).
+  forward-headers-strategy: native
   # Kapanırken süren istekler bitirilir.
   shutdown: graceful
   compression:

@@ -58,9 +58,10 @@ class BackupRestoreTest extends IntegrationTest {
                 "mkdir -p /tmp/yedekler &&",
                 "YEDEK_KLASORU=/tmp/yedekler YEDEK_DB_HOST=localhost DB_NAME=" + db.getDatabaseName(),
                 "DB_OWNER_PASSWORD=" + TestDatabase.OWNER_PASSWORD, "/tmp/yedek.sh simdi",
-                "&& ls /tmp/yedekler"));
+                "&& ls /tmp/yedekler && stat -c '%a' /tmp/yedekler/*.dump"));
         assertThat(backup.getExitCode()).as(backup.getStderr()).isZero();
         assertThat(backup.getStdout()).contains("yedek alındı").contains(".dump").doesNotContain(".yaziliyor");
+        assertThat(backup.getStdout()).as("yedeği yalnızca sahibi okur").contains("600");
         String dumpFile = "/tmp/yedekler/" + backup.getStdout().lines()
                 .filter(name -> name.endsWith(".dump")).reduce((first, last) -> last).orElseThrow();
 
@@ -104,11 +105,49 @@ class BackupRestoreTest extends IntegrationTest {
                     .isGreaterThanOrEqualTo(12);
         }
 
-        // Aynı hedefe ikinci kez geri yükleme de çalışır (önce siler, sonra kurar).
+        // Aynı hedefe ikinci kez geri yükleme de çalışır.
         ExecResult again = db.execInContainer("bash", "/tmp/geri-yukle.sh", dumpFile, RESTORED_DB);
         assertThat(again.getExitCode()).as(again.getStderr()).isZero();
+
+        // Bozuk yedek: geri yükleme reddedilir ve var olan veritabanına dokunulmaz.
+        db.execInContainer("bash", "-c", "head -c 4000 " + dumpFile + " > /tmp/yarim.dump");
+        for (String broken : new String[] { "/tmp/yarim.dump", "/etc/hostname" }) {
+            ExecResult refused = db.execInContainer("bash", "/tmp/geri-yukle.sh", broken, RESTORED_DB);
+            assertThat(refused.getExitCode()).as(broken).isNotZero();
+            assertThat(refused.getStderr()).as(broken).contains("dokunulmadı");
+        }
+        try (Connection owner = DriverManager.getConnection(url, TestDatabase.OWNER_USER, TestDatabase.OWNER_PASSWORD)) {
+            assertThat(count(owner, "select count(*) from customer where full_name = 'Yedek Müşterisi'")).isEqualTo(1);
+        }
         db.execInContainer("psql", "-U", db.getUsername(), "-d", "postgres", "-c",
                 "DROP DATABASE IF EXISTS " + RESTORED_DB + " WITH (FORCE)");
+    }
+
+    /**
+     * Yedek alınamazsa (ör. kullanıcı ya da parola yanlış) betik hata koduyla çıkar, "yedek alındı" demez,
+     * yarım dosya bırakmaz ve eski sağlam yedekleri silmez.
+     */
+    @Test
+    void failedBackup_isReported_leavesNoFile_andKeepsOldBackups() throws Exception {
+        var db = TestDatabase.container();
+        db.copyFileToContainer(MountableFile.forHostPath(Path.of("docker/backup/yedek.sh"), 0755), "/tmp/yedek.sh");
+        ExecResult setUp = db.execInContainer("bash", "-c",
+                "rm -rf /tmp/yedekler-hata && mkdir -p /tmp/yedekler-hata"
+                        + " && touch -d '30 days ago' /tmp/yedekler-hata/" + db.getDatabaseName() + "-eski.dump");
+        assertThat(setUp.getExitCode()).isZero();
+
+        ExecResult failed = db.execInContainer("bash", "-c", String.join(" ",
+                "YEDEK_KLASORU=/tmp/yedekler-hata YEDEK_DB_HOST=localhost DB_NAME=" + db.getDatabaseName(),
+                // Kapsayıcının içinden localhost bağlantısı parolasız kabul edilir; hata, olmayan
+                // kullanıcıyla üretilir (canlıda karşılığı: yanlış kullanıcı ya da parola).
+                "DB_OWNER_PASSWORD=yanlis-parola PGCONNECT_TIMEOUT=5 DB_OWNER_USER=olmayan_kullanici",
+                "/tmp/yedek.sh simdi"));
+
+        assertThat(failed.getExitCode()).isNotZero();
+        assertThat(failed.getStderr()).contains("YEDEK ALINAMADI").contains("Ne yapmalı");
+        assertThat(failed.getStdout()).doesNotContain("yedek alındı");
+        ExecResult files = db.execInContainer("ls", "/tmp/yedekler-hata");
+        assertThat(files.getStdout().strip()).isEqualTo(db.getDatabaseName() + "-eski.dump");
     }
 
     private static long count(Connection connection, String sql) throws SQLException {

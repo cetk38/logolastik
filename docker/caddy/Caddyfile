@@ -3,5 +3,13 @@
 # X-Forwarded-* başlıklarını ekler (uygulama istemcinin IP'sini ve HTTPS'i buradan görür).
 {$APP_DOMAIN} {
 	encode zstd gzip
-	reverse_proxy app:8080
+	reverse_proxy app:8080 {
+		# İstemcinin gönderebileceği vekil başlıkları silinir; X-Forwarded-For ve -Proto'yu
+		# Caddy kendisi yazar (istemcininkini değiştirir).
+		header_up -Forwarded
+		header_up -X-Forwarded-Prefix
+		header_up -X-Forwarded-Port
+		header_up -X-Forwarded-Ssl
+		header_up -X-Real-IP
+	}
 }

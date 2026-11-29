@@ -20,7 +20,11 @@ services:
 
   app:
     <<: *gunluk
-    # Uygulama yalnızca Caddy'den erişilir; X-Forwarded-* başlıklarına bu yüzden güvenilir.
+    environment:
+      # Canlı ekiyle her zaman canlı profili (açılış denetimi, HTTPS çerezi, vekil başlıkları);
+      # .env'de unutulsa bile örnek veri oluşmaz.
+      SPRING_PROFILES_ACTIVE: prod
+    # Uygulama yalnızca Caddy'den erişilir.
     ports: !reset []
 
   caddy:
@@ -48,9 +52,15 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    env_file: .env
     environment:
       TZ: Europe/Istanbul
+      DB_NAME: ${DB_NAME}
+      DB_OWNER_USER: ${DB_OWNER_USER}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+      YEDEK_SAATI: ${YEDEK_SAATI:-03:00}
+      YEDEK_GUN: ${YEDEK_GUN:-14}
+    # Bekleyen yedek yarıda kesilmesin diye kapanışta biraz beklenir.
+    stop_grace_period: 60s
     entrypoint: ["/scripts/yedek.sh"]
     volumes:
       - ./docker/backup:/scripts:ro

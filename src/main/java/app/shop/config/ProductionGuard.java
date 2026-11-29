@@ -3,6 +3,7 @@ package app.shop.config;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
@@ -46,7 +47,7 @@ class ProductionGuard implements BeanFactoryPostProcessor, EnvironmentAware {
         List<String> problems = problems(environment);
         if (!problems.isEmpty()) {
             throw new IllegalStateException("Canlı ortam açılamadı. .env dosyasını düzeltin (bkz. README, "
-                    + "\"Parolaları üretin\"):\n - " + String.join("\n - ", problems));
+                    + "\"3. Ayarları yazın\"):\n - " + String.join("\n - ", problems));
         }
     }
 
@@ -57,13 +58,20 @@ class ProductionGuard implements BeanFactoryPostProcessor, EnvironmentAware {
             problems.add("SPRING_PROFILES_ACTIVE canlıda yalnızca 'prod' olmalı ('dev' örnek veri oluşturur)");
         }
         SECRETS.forEach((property, name) -> {
-            String value = environment.getProperty(property);
+            String value;
+            try {
+                value = environment.getProperty(property);
+            } catch (IllegalArgumentException unresolved) {
+                // Ayar, .env'de olmayan bir değişkene bağlı (ör. ${DB_APP_PASSWORD}).
+                problems.add(name + " tanımlı değil");
+                return;
+            }
             if (value == null || value.isBlank()) {
                 // Sahip parolası ve süper kullanıcı parolası uygulamaya gelmeyebilir; zorunlu olanlar ayrıca denetlenir.
                 if (!name.equals("POSTGRES_PASSWORD") && !name.equals("PLATFORM_ADMIN_PASSWORD")) {
                     problems.add(name + " boş");
                 }
-            } else if (value.toLowerCase().startsWith(EXAMPLE_PREFIX)) {
+            } else if (value.toLowerCase(Locale.ROOT).startsWith(EXAMPLE_PREFIX)) {
                 problems.add(name + " örnek değerde kalmış; yeni bir parola üretin");
             } else if (value.length() < MIN_SECRET_LENGTH) {
                 problems.add(name + " en az " + MIN_SECRET_LENGTH + " karakter olmalı");

@@ -41,6 +41,13 @@ class ProductionGuardTest {
                 .hasMessageContaining("Canlı ortam açılamadı").hasMessageContaining("DB_APP_PASSWORD boş");
     }
 
+    @Test
+    void secretPointingToAMissingVariable_isReportedInTurkish() {
+        MockEnvironment environment = production().withProperty("spring.datasource.password", "${DB_APP_PASSWORD}");
+
+        assertThat(ProductionGuard.problems(environment)).containsExactly("DB_APP_PASSWORD tanımlı değil");
+    }
+
     private static MockEnvironment production() {
         MockEnvironment environment = new MockEnvironment()
                 .withProperty("spring.datasource.password", "Kq8vN2xLp4Rt7wYz")
