@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Yeni müşteri ve müşteri düzenleme. Düzenlemede modelde "customer" bulunur. -->
+<!--/* Yeni müşteri ve müşteri düzenleme. Düzenlemede modelde "customer" bulunur. */-->
 <html lang="tr" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout :: page(${customer != null} ? 'Müşteriyi düzenle' : 'Yeni müşteri', ~{::main})}">
 <body>
@@ -8,7 +8,7 @@
        class="back-link">‹ <span th:text="${customer != null} ? ${customer.fullName} : 'Müşteriler'">Müşteriler</span></a>
     <h1 class="text-xl font-bold" th:text="${customer != null} ? 'Müşteriyi düzenle' : 'Yeni müşteri'">Yeni müşteri</h1>
 
-    <!-- novalidate: hata iletilerini sunucu yazar (Türkçe ve ne yapılacağını söyler). -->
+    <!--/* novalidate: hata iletilerini sunucu yazar (Türkçe ve ne yapılacağını söyler). */-->
     <form th:action="${customer != null} ? @{/musteriler/{id}(id=${customer.id})} : @{/musteriler}" action="/musteriler"
           th:object="${form}" method="post" novalidate class="group mt-4 space-y-4">
 
@@ -32,7 +32,7 @@
 
         <div th:if="${customer == null}">
             <label for="plate" class="label">Plaka <span class="font-normal text-slate-500">(isteğe bağlı)</span></label>
-            <!-- lang="en": sayfa Türkçe olduğu için "uppercase" küçük i'yi İ gösterirdi. -->
+            <!--/* lang="en": sayfa Türkçe olduğu için "uppercase" küçük i'yi İ gösterirdi. */-->
             <input type="text" th:field="*{plate}" lang="en" class="input font-mono uppercase" th:errorclass="input-error"
                    autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="34 ABC 123"
                    th:hx-get="@{/musteriler/denetim/plaka}" hx-trigger="input changed delay:500ms, change"
@@ -80,7 +80,7 @@
                     </div>
                 </fieldset>
 
-                <!-- Yalnızca "Ticari" seçiliyken görünür. -->
+                <!--/* Yalnızca "Ticari" seçiliyken görünür. */-->
                 <div class="hidden group-has-[#type-commercial:checked]:block">
                     <label for="taxNo" class="label">Vergi no</label>
                     <input type="text" th:field="*{taxNo}" class="input" th:errorclass="input-error"

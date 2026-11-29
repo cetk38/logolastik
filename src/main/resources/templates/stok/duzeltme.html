@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Stok düzeltme', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-8">
+    <a th:href="@{/stok/{id}(id=${product.id})}" href="#" class="back-link">‹ <span th:text="${product.name}">Ürün</span></a>
+    <h1 class="text-xl font-bold">Stok düzeltme</h1>
+    <p class="mt-1 text-slate-600">
+        Sistemdeki stok: <strong th:text="|${product.quantity} adet|">12 adet</strong>.
+        Rafta saydığınız adedi yazın; aradaki fark hareket olarak kaydedilir.
+    </p>
+
+    <form th:action="@{/stok/{id}/duzeltme(id=${product.id})}" action="#" th:object="${form}" method="post" novalidate
+          class="mt-4 space-y-4">
+        <div>
+            <label for="countedQuantity" class="label">Rafta sayılan adet</label>
+            <input type="text" th:field="*{countedQuantity}" class="input" th:errorclass="input-error"
+                   inputmode="numeric" autocomplete="off" required autofocus>
+            <p th:if="${#fields.hasErrors('countedQuantity')}" th:errors="*{countedQuantity}" class="field-error">Hata</p>
+        </div>
+
+        <div>
+            <label for="reason" class="label">Neden</label>
+            <input type="text" th:field="*{reason}" class="input" th:errorclass="input-error" autocomplete="off"
+                   required placeholder="ör. Sayımda 2 eksik çıktı">
+            <p th:if="${#fields.hasErrors('reason')}" th:errors="*{reason}" class="field-error">Hata</p>
+        </div>
+
+        <button type="submit" class="btn-primary">Düzelt</button>
+    </form>
+</main>
+</body>
+</html>

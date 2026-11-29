@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<!--/*
+  Yeni ürün ve ürün düzenleme. Düzenlemede modelde "product" bulunur ve tür değişmez.
+  Yeni üründe tür seçildikçe ilgili alanlar CSS ile görünür (group-has-[...]); düzenlemede
+  yalnızca ürünün türüne ait alanlar basılır.
+*/-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: page(${product != null} ? 'Ürünü düzenle' : 'Yeni ürün', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-8"
+      th:with="creating=${product == null}, tire=${form.kind != null and form.kind.name() == 'TIRE'},
+               service=${form.kind != null and form.kind.name() == 'SERVICE'}">
+    <a th:href="${creating} ? @{/stok} : @{/stok/{id}(id=${product.id})}" href="/stok" class="back-link">‹ <span
+            th:text="${creating} ? 'Stok' : ${product.name}">Stok</span></a>
+    <h1 class="text-xl font-bold" th:text="${creating} ? 'Yeni ürün' : 'Ürünü düzenle'">Yeni ürün</h1>
+
+    <form th:action="${creating} ? @{/stok} : @{/stok/{id}(id=${product.id})}" action="/stok"
+          th:object="${form}" method="post" novalidate class="group mt-4 space-y-4">
+        <!--/* Tekrar koruması: aynı form iki kez gönderilirse ikinci ürün açılmaz. */-->
+        <input th:if="${creating}" type="hidden" th:field="*{requestId}">
+
+        <!--/* Tür: yalnızca yeni üründe seçilir. */-->
+        <fieldset th:if="${creating}">
+            <legend class="label">Tür</legend>
+            <div class="grid grid-cols-3 gap-2">
+                <label class="choice"><input type="radio" th:field="*{kind}" id="kind-tire" value="TIRE" class="sr-only">Lastik</label>
+                <label class="choice"><input type="radio" th:field="*{kind}" id="kind-service" value="SERVICE" class="sr-only">Hizmet</label>
+                <label class="choice"><input type="radio" th:field="*{kind}" id="kind-other" value="OTHER" class="sr-only">Diğer</label>
+            </div>
+            <p th:if="${#fields.hasErrors('kind')}" th:errors="*{kind}" class="field-error">Hata</p>
+        </fieldset>
+
+        <!--/* Ad: hizmet ve diğer ürünlerde. Lastiğin adı marka, desen ve ebattan üretilir. */-->
+        <div th:if="${creating or !tire}"
+             th:classappend="${creating} ? 'hidden group-has-[#kind-service:checked]:block group-has-[#kind-other:checked]:block'">
+            <label for="name" class="label">Ad</label>
+            <input type="text" th:field="*{name}" class="input" th:errorclass="input-error" autocomplete="off"
+                   placeholder="ör. Balans ayarı">
+            <p th:if="${#fields.hasErrors('name')}" th:errors="*{name}" class="field-error">Hata</p>
+        </div>
+
+        <!--/* Marka: lastikte zorunlu, diğer üründe isteğe bağlı, hizmette yok. */-->
+        <div th:if="${creating or !service}"
+             th:classappend="${creating} ? 'group-has-[#kind-service:checked]:hidden'">
+            <label for="brand" class="label">Marka</label>
+            <input type="text" th:field="*{brand}" class="input" th:errorclass="input-error" autocomplete="off"
+                   autocapitalize="words" placeholder="ör. Lassa">
+            <p th:if="${#fields.hasErrors('brand')}" th:errors="*{brand}" class="field-error">Hata</p>
+        </div>
+
+        <!--/* Lastik: ebat ve mevsim */-->
+        <div th:if="${creating or tire}" class="space-y-4"
+             th:classappend="${creating} ? 'hidden group-has-[#kind-tire:checked]:block'">
+            <div>
+                <label for="size" class="label">Ebat</label>
+                <input type="text" th:field="*{size}" class="input" th:errorclass="input-error" autocomplete="off"
+                       spellcheck="false" placeholder="205/55 R16 ya da 2055516">
+                <p th:if="${#fields.hasErrors('size')}" th:errors="*{size}" class="field-error">Hata</p>
+            </div>
+            <fieldset>
+                <legend class="label">Mevsim</legend>
+                <div class="grid grid-cols-3 gap-2">
+                    <label class="choice"><input type="radio" th:field="*{season}" value="SUMMER" class="sr-only">Yaz</label>
+                    <label class="choice"><input type="radio" th:field="*{season}" value="WINTER" class="sr-only">Kış</label>
+                    <label class="choice"><input type="radio" th:field="*{season}" value="ALL_SEASON" class="sr-only">4 Mevsim</label>
+                </div>
+                <p th:if="${#fields.hasErrors('season')}" th:errors="*{season}" class="field-error">Hata</p>
+            </fieldset>
+        </div>
+
+        <div>
+            <label for="salePrice" class="label">Satış fiyatı <span class="font-normal text-slate-500">(KDV dahil, TL)</span></label>
+            <input type="text" th:field="*{salePrice}" class="input" th:errorclass="input-error" inputmode="decimal"
+                   autocomplete="off" placeholder="ör. 3.250">
+            <p th:if="${#fields.hasErrors('salePrice')}" th:errors="*{salePrice}" class="field-error">Hata</p>
+        </div>
+
+        <!--/* Açılış adedi: yalnızca yeni üründe ve hizmet dışında. Sonradan stok girişiyle değişir. */-->
+        <div th:if="${creating}" class="group-has-[#kind-service:checked]:hidden">
+            <label for="openingQuantity" class="label">Rafta şu an kaç adet var?</label>
+            <input type="text" th:field="*{openingQuantity}" class="input" th:errorclass="input-error"
+                   inputmode="numeric" autocomplete="off">
+            <p th:if="${#fields.hasErrors('openingQuantity')}" th:errors="*{openingQuantity}" class="field-error">Hata</p>
+        </div>
+
+        <details class="card" th:open="${!creating or #fields.hasAnyErrors()}">
+            <summary class="flex min-h-11 cursor-pointer items-center font-medium">Diğer bilgiler</summary>
+            <div class="mt-3 space-y-4">
+
+                <div th:if="${creating or tire}" class="space-y-4"
+                     th:classappend="${creating} ? 'hidden group-has-[#kind-tire:checked]:block'">
+                    <div>
+                        <label for="pattern" class="label">Desen</label>
+                        <input type="text" th:field="*{pattern}" class="input" th:errorclass="input-error"
+                               autocomplete="off" placeholder="ör. Snoways 4">
+                        <p th:if="${#fields.hasErrors('pattern')}" th:errors="*{pattern}" class="field-error">Hata</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="loadIndex" class="label">Yük endeksi</label>
+                            <input type="text" th:field="*{loadIndex}" class="input" th:errorclass="input-error"
+                                   autocomplete="off" placeholder="ör. 91">
+                            <p th:if="${#fields.hasErrors('loadIndex')}" th:errors="*{loadIndex}" class="field-error">Hata</p>
+                        </div>
+                        <div>
+                            <label for="speedIndex" class="label">Hız endeksi</label>
+                            <input type="text" th:field="*{speedIndex}" class="input uppercase" lang="en"
+                                   th:errorclass="input-error" autocomplete="off" placeholder="ör. H">
+                            <p th:if="${#fields.hasErrors('speedIndex')}" th:errors="*{speedIndex}" class="field-error">Hata</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:if="${creating or !service}" class="grid grid-cols-2 gap-3"
+                     th:classappend="${creating} ? 'group-has-[#kind-service:checked]:hidden'">
+                    <div>
+                        <label for="shelfCode" class="label">Raf</label>
+                        <input type="text" th:field="*{shelfCode}" class="input" th:errorclass="input-error"
+                               autocomplete="off" placeholder="ör. A3">
+                        <p th:if="${#fields.hasErrors('shelfCode')}" th:errors="*{shelfCode}" class="field-error">Hata</p>
+                    </div>
+                    <div>
+                        <label for="minQuantity" class="label">Asgari adet</label>
+                        <input type="text" th:field="*{minQuantity}" class="input" th:errorclass="input-error"
+                               inputmode="numeric" autocomplete="off">
+                        <p th:if="${#fields.hasErrors('minQuantity')}" th:errors="*{minQuantity}" class="field-error">Hata</p>
+                    </div>
+                    <p class="field-hint col-span-2">Stok asgari adede inince ürün “azaldı” olarak işaretlenir.</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="purchasePrice" class="label">Alış fiyatı <span class="font-normal text-slate-500">(KDV dahil)</span></label>
+                        <input type="text" th:field="*{purchasePrice}" class="input" th:errorclass="input-error"
+                               inputmode="decimal" autocomplete="off">
+                        <p th:if="${#fields.hasErrors('purchasePrice')}" th:errors="*{purchasePrice}" class="field-error">Hata</p>
+                    </div>
+                    <div>
+                        <label for="vatRate" class="label">KDV oranı (%)</label>
+                        <input type="text" th:field="*{vatRate}" class="input" th:errorclass="input-error"
+                               inputmode="decimal" autocomplete="off">
+                        <p th:if="${#fields.hasErrors('vatRate')}" th:errors="*{vatRate}" class="field-error">Hata</p>
+                    </div>
+                </div>
+
+                <!--/* Pasif ürün aramada ve satışta görünmez; silinmez. */-->
+                <label th:if="${!creating}" class="flex min-h-11 cursor-pointer items-center gap-3">
+                    <input type="checkbox" th:field="*{active}" class="size-5">
+                    <span>Satışta (işaret kaldırılırsa ürün pasife alınır)</span>
+                </label>
+            </div>
+        </details>
+
+        <button type="submit" class="btn-primary">Kaydet</button>
+    </form>
+</main>
+</body>
+</html>

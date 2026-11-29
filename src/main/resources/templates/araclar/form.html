@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Araç ekleme ve düzenleme. Düzenlemede modelde "vehicle" bulunur. -->
+<!--/* Araç ekleme ve düzenleme. Düzenlemede modelde "vehicle" bulunur. */-->
 <html lang="tr" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout :: page(${vehicle != null} ? 'Aracı düzenle' : 'Araç ekle', ~{::main})}">
 <body>
@@ -13,7 +13,7 @@
 
         <div>
             <label for="plate" class="label">Plaka</label>
-            <!-- lang="en": sayfa Türkçe olduğu için "uppercase" küçük i'yi İ gösterirdi. -->
+            <!--/* lang="en": sayfa Türkçe olduğu için "uppercase" küçük i'yi İ gösterirdi. */-->
             <input type="text" th:field="*{plate}" lang="en" class="input font-mono uppercase" th:errorclass="input-error"
                    autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="34 ABC 123"
                    required th:autofocus="${vehicle == null}"
@@ -25,7 +25,7 @@
                class="hint-link text-blue-700">
                 <span th:text="${plateOwner.fullName}">Müşteri</span>&nbsp;kaydını aç
             </a>
-            <!-- Araç el değiştirdiyse: tek dokunuşla bu müşteriye aktarılır (yalnızca araç eklerken). -->
+            <!--/* Araç el değiştirdiyse: tek dokunuşla bu müşteriye aktarılır (yalnızca araç eklerken). */-->
             <button th:if="${conflictVehicle != null and vehicle == null}" type="submit" formnovalidate
                     th:formaction="@{/araclar/{id}/aktar(id=${conflictVehicle.id})}"
                     name="customerId" th:value="${customer.id}" class="btn-secondary mt-1">
@@ -57,7 +57,7 @@
         <button type="submit" class="btn-primary">Kaydet</button>
     </form>
 
-    <!-- Araç el değiştirdiyse -->
+    <!--/* Araç el değiştirdiyse */-->
     <p th:if="${vehicle != null}" class="mt-6 text-sm text-slate-600">
         Araç satıldıysa
         <a th:href="@{/araclar/{id}/aktar(id=${vehicle.id})}" href="#"

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Stok girişi', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-8">
+    <a th:href="@{/stok/{id}(id=${product.id})}" href="#" class="back-link">‹ <span th:text="${product.name}">Ürün</span></a>
+    <h1 class="text-xl font-bold">Stok girişi</h1>
+    <p class="mt-1 text-slate-600">
+        Şu anki stok: <strong th:text="|${product.quantity} adet|">12 adet</strong>. Gelen adedi yazın.
+    </p>
+
+    <form th:action="@{/stok/{id}/giris(id=${product.id})}" action="#" th:object="${form}" method="post" novalidate
+          class="mt-4 space-y-4">
+        <!--/* Tekrar koruması: aynı form iki kez gönderilirse stok bir kez artar. */-->
+        <input type="hidden" th:field="*{requestId}">
+        <div>
+            <label for="quantity" class="label">Gelen adet</label>
+            <input type="text" th:field="*{quantity}" class="input" th:errorclass="input-error" inputmode="numeric"
+                   autocomplete="off" required autofocus>
+            <p th:if="${#fields.hasErrors('quantity')}" th:errors="*{quantity}" class="field-error">Hata</p>
+        </div>
+
+        <!--/* Alış fiyatını yalnızca dükkân sahibi girer; çalışanın sayfasında bu alan yoktur. */-->
+        <div th:if="${owner}">
+            <label for="unitCost" class="label">Birim alış fiyatı <span class="font-normal text-slate-500">(KDV dahil, isteğe bağlı)</span></label>
+            <input type="text" th:field="*{unitCost}" class="input" th:errorclass="input-error" inputmode="decimal"
+                   autocomplete="off" placeholder="ör. 2.800">
+            <p th:if="${#fields.hasErrors('unitCost')}" th:errors="*{unitCost}" class="field-error">Hata</p>
+        </div>
+
+        <div>
+            <label for="note" class="label">Not <span class="font-normal text-slate-500">(isteğe bağlı)</span></label>
+            <input type="text" th:field="*{note}" class="input" th:errorclass="input-error" autocomplete="off"
+                   placeholder="ör. Toptancıdan geldi">
+            <p th:if="${#fields.hasErrors('note')}" th:errors="*{note}" class="field-error">Hata</p>
+        </div>
+
+        <button type="submit" class="btn-primary">Kaydet</button>
+    </form>
+</main>
+</body>
+</html>

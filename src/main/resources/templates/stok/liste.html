@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Stok', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-4" th:classappend="${owner} ? 'pb-28' : 'pb-8'">
+    <h1 class="text-xl font-bold">Stok</h1>
+
+    <!--/* Yazdıkça ve süzgeç seçildikçe arar (htmx); htmx yoksa "Ara" düğmesiyle çalışır. */-->
+    <form th:action="@{/stok}" action="/stok" method="get" role="search" class="mt-3"
+          th:hx-get="@{/stok}" hx-trigger="input delay:300ms, change, search" hx-sync="this:replace"
+          hx-target="#sonuclar" hx-swap="outerHTML" hx-replace-url="true">
+        <label for="q" class="sr-only">Ürün ara</label>
+        <input id="q" name="q" type="search" th:value="${q}" placeholder="Ebat, marka ya da ad (ör. 2055516 kış)"
+               autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" class="input">
+
+        <div class="chip-row mt-3" role="group" aria-label="Tür">
+            <label class="chip"><input type="radio" name="tur" value="" class="sr-only" th:checked="${kind == null}">Tümü</label>
+            <label class="chip"><input type="radio" name="tur" value="TIRE" class="sr-only"
+                                       th:checked="${kind != null and kind.name() == 'TIRE'}">Lastik</label>
+            <label class="chip"><input type="radio" name="tur" value="SERVICE" class="sr-only"
+                                       th:checked="${kind != null and kind.name() == 'SERVICE'}">Hizmet</label>
+            <label class="chip"><input type="radio" name="tur" value="OTHER" class="sr-only"
+                                       th:checked="${kind != null and kind.name() == 'OTHER'}">Diğer</label>
+        </div>
+
+        <div class="chip-row mt-2" role="group" aria-label="Mevsim ve durum">
+            <label class="chip"><input type="radio" name="mevsim" value="" class="sr-only" th:checked="${season == null}">Her mevsim</label>
+            <label class="chip"><input type="radio" name="mevsim" value="SUMMER" class="sr-only"
+                                       th:checked="${season != null and season.name() == 'SUMMER'}">Yaz</label>
+            <label class="chip"><input type="radio" name="mevsim" value="WINTER" class="sr-only"
+                                       th:checked="${season != null and season.name() == 'WINTER'}">Kış</label>
+            <label class="chip"><input type="radio" name="mevsim" value="ALL_SEASON" class="sr-only"
+                                       th:checked="${season != null and season.name() == 'ALL_SEASON'}">4 Mevsim</label>
+            <label class="chip"><input type="checkbox" name="azalan" value="1" class="sr-only" th:checked="${low}">Azalanlar</label>
+            <label th:if="${owner}" class="chip"><input type="checkbox" name="pasif" value="1" class="sr-only"
+                                                       th:checked="${inactive}">Pasifler</label>
+        </div>
+
+        <noscript>
+            <button type="submit" class="btn-secondary mt-3">Ara</button>
+        </noscript>
+    </form>
+
+    <div id="sonuclar" th:fragment="sonuclar" class="mt-4">
+        <ul th:unless="${result.items.isEmpty()}" class="space-y-2">
+            <li th:each="p : ${result.items}">
+                <a th:href="@{/stok/{id}(id=${p.id})}" href="#" class="card block active:bg-slate-50"
+                   th:classappend="${!p.active} ? 'opacity-60'">
+                    <span class="flex items-start justify-between gap-3">
+                        <span class="font-semibold" th:text="${p.name}">Lassa Snoways 4 205/55 R16 91H</span>
+                        <span class="shrink-0 font-semibold whitespace-nowrap"
+                              th:text="${@fmt.money(p.salePriceGross)}">3.250,00 TL</span>
+                    </span>
+                    <span class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+                        <span th:if="${p.season != null}" class="badge" th:text="${p.season.label()}">Kış</span>
+                        <span th:if="${p.kind.name() == 'SERVICE'}" class="badge">Hizmet</span>
+                        <span th:if="${p.tracksStock}" class="font-medium text-slate-800"
+                              th:text="|${p.quantity} adet|">12 adet</span>
+                        <span th:if="${p.low}" class="badge badge-warning">azaldı</span>
+                        <span th:if="${p.shelfCode != null}" th:text="|Raf ${p.shelfCode}|">Raf A3</span>
+                        <span th:if="${!p.active}" class="badge">pasif</span>
+                    </span>
+                </a>
+            </li>
+        </ul>
+
+        <p th:if="${result.hasMore}" class="mt-3 text-sm text-slate-600">
+            İlk 50 ürün gösteriliyor. Aradığınızı bulmak için biraz daha yazın ya da süzgeç seçin.
+        </p>
+        <p th:if="${result.items.isEmpty()}" class="card text-slate-600">
+            Ürün bulunamadı. Yazımı ve seçili süzgeçleri kontrol edin<span th:if="${owner}"> ya da yeni ürün ekleyin</span>.
+        </p>
+    </div>
+
+    <div th:if="${owner}" class="bottom-bar">
+        <div class="mx-auto max-w-xl">
+            <a th:href="@{/stok/yeni}" href="/stok/yeni" class="btn-primary">Yeni ürün</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

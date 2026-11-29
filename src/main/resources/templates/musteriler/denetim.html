@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- Form doldurulurken htmx ile istenen küçük uyarılar. Tam sayfa olarak kullanılmaz. -->
+<!--/* Form doldurulurken htmx ile istenen küçük uyarılar. Tam sayfa olarak kullanılmaz. */-->
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<!-- Aynı telefonla kayıtlı müşteri: uyarır, kaydı engellemez. -->
+<!--/* Aynı telefonla kayıtlı müşteri: uyarır, kaydı engellemez. */-->
 <div id="telefon-uyari" th:fragment="telefon">
     <div th:unless="${matches.isEmpty()}" class="hint-warning" role="status">
         <p>Bu numarayla kayıtlı müşteri var. Aynı kişiyse o kaydı kullanın.</p>
@@ -13,7 +13,7 @@
     </div>
 </div>
 
-<!-- Plaka kayıtlı: sahibini gösterir. -->
+<!--/* Plaka kayıtlı: sahibini gösterir. */-->
 <div id="plaka-uyari" th:fragment="plaka">
     <div th:if="${vehicle != null}" class="hint-warning" role="status">
         <p>

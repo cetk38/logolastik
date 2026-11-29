@@ -8,7 +8,7 @@
         Hoş geldiniz, <span sec:authentication="principal.fullName">Ad Soyad</span>
     </h1>
 
-    <!-- Dört ana işlem. Her biri kendi adımında açılacak; o zamana kadar pasif durur. -->
+    <!--/* Dört ana işlem. Her biri kendi adımında açılacak; o zamana kadar pasif durur. */-->
     <ul class="mt-5 grid grid-cols-2 gap-3">
         <li class="tile tile-disabled" aria-disabled="true">
             <span class="text-lg font-semibold">Yeni satış</span>
@@ -22,9 +22,11 @@
             <span class="text-lg font-semibold">Veresiye</span>
             <span class="text-sm">Yakında</span>
         </li>
-        <li class="tile tile-disabled" aria-disabled="true">
-            <span class="text-lg font-semibold">Stok</span>
-            <span class="text-sm">Yakında</span>
+        <li>
+            <a th:href="@{/stok}" href="/stok" class="tile active:bg-slate-50">
+                <span class="text-lg font-semibold">Stok</span>
+                <span class="text-sm text-slate-500">Ürün ara, stok gir</span>
+            </a>
         </li>
     </ul>
 </main>

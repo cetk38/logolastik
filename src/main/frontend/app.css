@@ -106,9 +106,36 @@
     @apply px-2.5 py-1 text-lg;
   }
 
+  /* Küçük durum etiketleri. */
+  .badge {
+    @apply inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-slate-700;
+  }
+
+  .badge-warning {
+    @apply bg-amber-100 text-amber-900;
+  }
+
+  /* Süzgeç düğmelerinin yatay kaydırılan sırası; kaydırma çubuğu gösterilmez. */
+  .chip-row {
+    @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1;
+    scrollbar-width: none;
+  }
+
+  .chip-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  /*
+   * Süzgeç düğmeleri (radyo ya da onay kutusu). "relative": içindeki gizli input mutlak
+   * konumludur; kapsayıcısı konumlu olmazsa kaydırma alanından taşıp sayfayı genişletir.
+   */
+  .chip {
+    @apply relative inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full border border-slate-300 bg-white px-4 text-sm font-medium whitespace-nowrap text-slate-700 has-checked:border-blue-700 has-checked:bg-blue-50 has-checked:text-blue-800 has-focus-visible:outline-2 has-focus-visible:outline-blue-700;
+  }
+
   /* Seçenek düğmeleri (radyo): içindeki input gizlenir, seçili olan vurgulanır. */
   .choice {
-    @apply flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-3 font-medium text-slate-700 has-checked:border-blue-700 has-checked:bg-blue-50 has-checked:text-blue-800 has-focus-visible:outline-2 has-focus-visible:outline-blue-700;
+    @apply relative flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-3 font-medium text-slate-700 has-checked:border-blue-700 has-checked:bg-blue-50 has-checked:text-blue-800 has-focus-visible:outline-2 has-focus-visible:outline-blue-700;
   }
 
   /* Ekranın altına sabitlenen ana işlem düğmesi (başparmakla erişilir). */

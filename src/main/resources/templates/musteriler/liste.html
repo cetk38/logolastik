@@ -4,7 +4,7 @@
 <main class="mx-auto max-w-xl px-4 pt-4 pb-28">
     <h1 class="text-xl font-bold">Müşteriler</h1>
 
-    <!-- Yazdıkça arar (htmx); htmx yoksa Enter ile tam sayfa olarak çalışır. -->
+    <!--/* Yazdıkça arar (htmx); htmx yoksa Enter ile tam sayfa olarak çalışır. */-->
     <form th:action="@{/musteriler}" action="/musteriler" method="get" role="search" class="mt-3">
         <label for="q" class="sr-only">Müşteri ara</label>
         <input id="q" name="q" type="search" th:value="${q}" placeholder="Ad, telefon ya da plaka"

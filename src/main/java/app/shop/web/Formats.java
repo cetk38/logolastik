@@ -1,13 +1,23 @@
 package app.shop.web;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+
+import app.shop.common.Money;
 import app.shop.common.PhoneNumbers;
 import app.shop.vehicle.Plate;
 
 import org.springframework.stereotype.Component;
 
-/** Şablonlarda gösterim biçimleri: {@code ${@fmt.plate(...)}}, {@code ${@fmt.phone(...)}}. */
+/** Şablonlarda gösterim biçimleri: {@code ${@fmt.plate(...)}}, {@code ${@fmt.money(...)}}. */
 @Component("fmt")
 public class Formats {
+
+    /** Zaman damgaları {@code timestamptz} saklanır, ekranda İstanbul saatiyle gösterilir. */
+    private static final ZoneId ISTANBUL = ZoneId.of("Europe/Istanbul");
+    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
 
     /** {@code 34ABC123} -> {@code 34 ABC 123} */
     public String plate(String stored) {
@@ -17,6 +27,26 @@ public class Formats {
     /** {@code 5321234567} -> {@code 0532 123 45 67} */
     public String phone(String stored) {
         return PhoneNumbers.format(stored);
+    }
+
+    /** {@code 16800} -> {@code 16.800,00 TL} */
+    public String money(BigDecimal amount) {
+        return Money.format(amount);
+    }
+
+    /** Yüzde, ör. KDV oranı: {@code 20.00} -> {@code %20}, {@code 18.50} -> {@code %18,5} */
+    public String percent(BigDecimal rate) {
+        return rate == null ? "" : "%" + rate.stripTrailingZeros().toPlainString().replace('.', ',');
+    }
+
+    /** İstanbul saatiyle {@code 29.11.2026 14:05} */
+    public String dateTime(Instant instant) {
+        return instant == null ? "" : DATE_TIME.format(instant.atZone(ISTANBUL));
+    }
+
+    /** İşaretli adet: {@code +4}, {@code -2} */
+    public String signed(int quantity) {
+        return quantity > 0 ? "+" + quantity : Integer.toString(quantity);
     }
 
 }
