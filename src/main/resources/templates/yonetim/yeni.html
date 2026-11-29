@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Yeni dükkân', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-8">
+    <a th:href="@{/yonetim}" href="/yonetim" class="back-link">‹ Platform yönetimi</a>
+    <h1 class="text-xl font-bold">Yeni dükkân</h1>
+    <p class="mt-1 text-sm text-slate-600">Dükkân ve sahibi birlikte açılır. Sahibin geçici parolası kayıttan sonra bir kez gösterilir.</p>
+
+    <form th:action="@{/yonetim/dukkanlar}" action="/yonetim/dukkanlar" th:object="${form}" method="post" novalidate
+          class="mt-4 space-y-4">
+        <h2 class="section-title">Dükkân</h2>
+        <div>
+            <label for="name" class="label">Dükkân adı</label>
+            <input type="text" th:field="*{name}" class="input" th:errorclass="input-error" autocomplete="off" autofocus>
+            <p th:if="${#fields.hasErrors('name')}" th:errors="*{name}" class="field-error">Hata</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label for="city" class="label">Şehir</label>
+                <input type="text" th:field="*{city}" class="input" th:errorclass="input-error" autocomplete="off">
+            </div>
+            <div>
+                <label for="phone" class="label">Telefon <span class="font-normal text-slate-500">(isteğe bağlı)</span></label>
+                <input type="tel" th:field="*{phone}" class="input" th:errorclass="input-error" inputmode="tel" autocomplete="off">
+            </div>
+        </div>
+        <p th:if="${#fields.hasErrors('city')}" th:errors="*{city}" class="field-error">Hata</p>
+        <p th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}" class="field-error">Hata</p>
+        <div>
+            <label for="subscriptionEndsOn" class="label">Abonelik bitişi (bu gün dahil)</label>
+            <input type="date" th:field="*{subscriptionEndsOn}" class="input" th:errorclass="input-error">
+            <p th:if="${#fields.hasErrors('subscriptionEndsOn')}" th:errors="*{subscriptionEndsOn}" class="field-error">Hata</p>
+        </div>
+
+        <h2 class="section-title pt-2">Sahibi</h2>
+        <div>
+            <label for="ownerName" class="label">Ad soyad</label>
+            <input type="text" th:field="*{ownerName}" class="input" th:errorclass="input-error" autocomplete="off"
+                   autocapitalize="words">
+            <p th:if="${#fields.hasErrors('ownerName')}" th:errors="*{ownerName}" class="field-error">Hata</p>
+        </div>
+        <div>
+            <label for="ownerPhone" class="label">Cep telefonu (giriş için)</label>
+            <input type="tel" th:field="*{ownerPhone}" class="input" th:errorclass="input-error" inputmode="tel"
+                   autocomplete="off" placeholder="05xx xxx xx xx">
+            <p th:if="${#fields.hasErrors('ownerPhone')}" th:errors="*{ownerPhone}" class="field-error">Hata</p>
+        </div>
+        <button type="submit" class="btn-primary">Dükkânı aç</button>
+    </form>
+</main>
+</body>
+</html>

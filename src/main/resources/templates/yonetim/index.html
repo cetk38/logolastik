@@ -1,11 +1,43 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Platform yönetimi', ~{::main})}">
 <body>
-<main class="mx-auto max-w-xl px-4 py-5">
+<main class="mx-auto max-w-xl px-4 pt-4 pb-28">
     <h1 class="text-xl font-bold">Platform yönetimi</h1>
-    <p class="card mt-5 text-slate-600">
-        Dükkân listesi ve abonelik işlemleri bu ekrana eklenecek. Şimdilik yalnızca giriş ve çıkış çalışıyor.
+    <p class="mt-1 text-sm text-slate-600">
+        Dükkânlar ve abonelikleri. Dükkânların iş verisi (müşteri, satış, stok) burada görünmez.
     </p>
+
+    <ul th:unless="${rows.isEmpty()}" class="mt-4 space-y-2">
+        <li th:each="row : ${rows}">
+            <a th:href="@{/yonetim/dukkanlar/{id}(id=${row.id})}" href="#" class="card block active:bg-slate-50">
+                <span class="flex items-start justify-between gap-3">
+                    <span class="min-w-0">
+                        <span class="block font-semibold break-words" th:text="${row.name}">Örnek Lastik</span>
+                        <span th:if="${row.city != null}" class="block text-sm text-slate-600" th:text="${row.city}">İzmir</span>
+                    </span>
+                    <span class="shrink-0">
+                        <span th:if="${row.suspended}" class="badge badge-warning">Askıda</span>
+                        <span th:if="${!row.suspended and row.readOnly}" class="badge badge-warning">Süresi geçti</span>
+                        <span th:if="${!row.readOnly}" class="badge">Etkin</span>
+                    </span>
+                </span>
+                <span class="mt-2 block text-sm text-slate-600">
+                    Abonelik bitişi <span class="font-semibold text-slate-900" th:text="${@fmt.date(row.subscriptionEndsOn)}">29.11.2027</span>
+                </span>
+                <span class="block text-sm text-slate-500">
+                    <span th:if="${row.lastLoginAt != null}" th:text="|Son giriş ${@fmt.dateTime(row.lastLoginAt)}|">Son giriş 29.11.2026 14:05</span>
+                    <span th:if="${row.lastLoginAt == null}">Henüz giriş yapılmadı</span>
+                </span>
+            </a>
+        </li>
+    </ul>
+    <p th:if="${rows.isEmpty()}" class="card mt-4 text-slate-600">Henüz dükkân yok. İlk dükkânı ve sahibini açın.</p>
+
+    <div class="bottom-bar">
+        <div class="mx-auto max-w-xl">
+            <a th:href="@{/yonetim/dukkanlar/yeni}" href="/yonetim/dukkanlar/yeni" class="btn-primary">Yeni dükkân</a>
+        </div>
+    </div>
 </main>
 </body>
 </html>

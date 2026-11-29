@@ -18,6 +18,7 @@
 </head>
 <!--/* hx-headers: htmx isteklerine CSRF başlığını ekler. */-->
 <body class="min-h-dvh bg-slate-100 text-slate-900 antialiased"
+      th:classappend="${shop != null and shop.readOnly} ? 'read-only'"
       th:attr="hx-headers=${_csrf != null} ? |{&quot;${_csrf.headerName}&quot;: &quot;${_csrf.token}&quot;}|">
 
 <header sec:authorize="isAuthenticated()" class="sticky top-0 z-20 bg-slate-900 text-white print:hidden">
@@ -57,7 +58,7 @@
                 <a th:href="@{/parola}" href="/parola"
                    class="mt-2 flex min-h-11 items-center rounded-lg px-3 font-medium active:bg-slate-100">Parolamı değiştir</a>
                 <form th:action="@{/cikis}" action="/cikis" method="post" class="pt-2">
-                    <button type="submit"
+                    <button type="submit" data-allow
                             class="flex min-h-11 w-full items-center rounded-lg px-3 text-left font-medium active:bg-slate-100">
                         Çıkış
                     </button>
@@ -66,6 +67,19 @@
         </details>
     </div>
 </header>
+
+<!--/*
+  Salt okunur dükkân: askıda ya da abonelik süresi geçmiş. Kayıt istekleri sunucuda reddedilir;
+  bu şerit nedenini söyler, kayıt düğmeleri soluk görünür (bkz. app.css .read-only).
+*/-->
+<div th:if="${shop != null and shop.readOnly}" class="border-b border-amber-300 bg-amber-50 print:hidden" role="status">
+    <p class="mx-auto max-w-xl px-4 py-3 text-sm text-amber-900">
+        <span th:if="${shop.suspended}" class="font-semibold">Dükkânınız askıya alındı.</span>
+        <span th:unless="${shop.suspended}" class="font-semibold"
+              th:text="|Aboneliğiniz ${@fmt.date(shop.subscriptionEndsOn)} tarihinde sona erdi.|">Aboneliğiniz 01.11.2026 tarihinde sona erdi.</span>
+        Kayıtları görüntüleyebilirsiniz, yeni kayıt giremezsiniz. Ayrıntı için platform yöneticisiyle görüşün.
+    </p>
+</div>
 
 <!--/* Kayıttan sonra bir kez gösterilen bildirim (ör. "Müşteri kaydedildi."). */-->
 <div th:if="${notice != null}" class="mx-auto max-w-xl px-4 pt-4 print:hidden">

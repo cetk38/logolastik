@@ -103,6 +103,12 @@
     @apply flex min-h-11 items-center font-semibold underline;
   }
 
+  /* Salt okunur dükkân: kayıt düğmeleri soluk ve dokunulamaz (engel sunucudadır). */
+  .read-only form[method="post"] button[type="submit"]:not([data-allow]),
+  .read-only [data-write] {
+    @apply pointer-events-none opacity-40;
+  }
+
   .alert-warning {
     @apply rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900;
   }

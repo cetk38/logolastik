@@ -88,7 +88,7 @@
            class="btn-secondary">WhatsApp'ta paylaş</a>
     </div>
 
-    <a th:href="@{/satis/yeni}" href="/satis/yeni" class="btn-primary mt-3 print:hidden">Yeni satış</a>
+    <a data-write th:href="@{/satis/yeni}" href="/satis/yeni" class="btn-primary mt-3 print:hidden">Yeni satış</a>
 
     <!--/* İptal yalnızca dükkân sahibinindir; yetki sunucuda da denetlenir. */-->
     <p th:if="${owner and !sale.cancelled}" class="mt-6 text-center print:hidden">

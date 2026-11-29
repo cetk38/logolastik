@@ -57,6 +57,24 @@ public class Tenant {
         this.subscriptionEndsOn = subscriptionEndsOn;
     }
 
+    /**
+     * Salt okunur mu: askıdaysa ya da abonelik süresi geçtiyse. Bitiş günü dahildir; ertesi
+     * gün (İstanbul saatiyle) salt okunur olur.
+     *
+     * @param today İstanbul saatiyle bugün
+     */
+    public boolean isReadOnly(LocalDate today) {
+        return status == TenantStatus.SUSPENDED || today.isAfter(subscriptionEndsOn);
+    }
+
+    public void setSubscriptionEndsOn(LocalDate subscriptionEndsOn) {
+        this.subscriptionEndsOn = subscriptionEndsOn;
+    }
+
+    public void setStatus(TenantStatus status) {
+        this.status = status;
+    }
+
     public Long getId() {
         return id;
     }

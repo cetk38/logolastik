@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<!--/* Salt okunur dükkânda kayıt isteği reddedildi; üstteki şerit nedenini söyler. */-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Kayıt girilemez', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 py-5">
+    <h1 class="text-xl font-bold">Kayıt girilemez</h1>
+    <p class="card mt-4 text-slate-700">
+        Dükkânınız şu an salt okunur. Kayıtları görüntüleyebilirsiniz ama yeni kayıt giremez,
+        mevcut kayıtları değiştiremezsiniz. Yaptığınız son işlem kaydedilmedi.
+    </p>
+    <a th:href="@{/}" href="/" class="btn-primary mt-4">Ana ekrana dön</a>
+</main>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(${tenant.name}, ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-8">
+    <a th:href="@{/yonetim}" href="/yonetim" class="back-link">‹ Platform yönetimi</a>
+    <h1 class="text-xl font-bold break-words" th:text="${tenant.name}">Örnek Lastik</h1>
+    <p class="mt-1">
+        <span th:if="${tenant.status.name() == 'SUSPENDED'}" class="badge badge-warning">Askıda</span>
+        <span th:if="${tenant.status.name() != 'SUSPENDED' and readOnly}" class="badge badge-warning">Süresi geçti</span>
+        <span th:if="${!readOnly}" class="badge">Etkin</span>
+        <span th:if="${tenant.city != null}" class="ml-1 text-sm text-slate-600" th:text="${tenant.city}">İzmir</span>
+    </p>
+
+    <div th:replace="~{fragments/gecici-parola :: kart}"></div>
+
+    <section class="card mt-4">
+        <h2 class="section-title">Abonelik</h2>
+        <form th:action="@{/yonetim/dukkanlar/{id}/abonelik(id=${tenant.id})}" action="#" method="post" class="mt-2 space-y-3">
+            <div>
+                <label for="subscriptionEndsOn" class="label">Bitiş günü (bu gün dahil)</label>
+                <input id="subscriptionEndsOn" type="date" name="subscriptionEndsOn" class="input"
+                       th:value="${tenant.subscriptionEndsOn}">
+                <p class="field-hint">Bitiş gününden sonra dükkân salt okunur olur: kayıtlar görülür, yeni kayıt girilmez.</p>
+            </div>
+            <button type="submit" class="btn-primary">Tarihi kaydet</button>
+        </form>
+    </section>
+
+    <section class="card mt-4">
+        <h2 class="section-title">Durum</h2>
+        <form th:if="${tenant.status.name() != 'SUSPENDED'}" th:action="@{/yonetim/dukkanlar/{id}/askiya-al(id=${tenant.id})}"
+              action="#" method="post" class="mt-2">
+            <p class="text-sm text-slate-600">Askıya alınan dükkân salt okunur olur; veri silinmez.</p>
+            <button type="submit" class="btn-secondary mt-2 text-red-700">Askıya al</button>
+        </form>
+        <form th:if="${tenant.status.name() == 'SUSPENDED'}" th:action="@{/yonetim/dukkanlar/{id}/etkinlestir(id=${tenant.id})}"
+              action="#" method="post" class="mt-2">
+            <p class="text-sm text-slate-600">Dükkân askıda. Etkinleştirince (abonelik süresi geçmediyse) kayıt girilebilir.</p>
+            <button type="submit" class="btn-secondary mt-2">Etkinleştir</button>
+        </form>
+    </section>
+
+    <section class="mt-4">
+        <h2 class="section-title">Hesaplar</h2>
+        <ul class="mt-2 space-y-2">
+            <li th:each="user : ${users}" class="card">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="font-semibold break-words" th:text="${user.fullName}">Ahmet Yılmaz</p>
+                        <p class="text-sm text-slate-600" th:text="${@fmt.phone(user.phone)}">0532 111 22 33</p>
+                        <p class="text-sm text-slate-500"
+                           th:text="${user.lastLoginAt != null} ? |Son giriş ${@fmt.dateTime(user.lastLoginAt)}| : 'Henüz giriş yapmadı'">Son giriş</p>
+                    </div>
+                    <span class="shrink-0">
+                        <span th:if="${user.role.name() == 'OWNER'}" class="badge">Sahip</span>
+                        <span th:if="${user.role.name() == 'STAFF'}" class="badge">Çalışan</span>
+                        <span th:if="${!user.active}" class="badge badge-warning">Pasif</span>
+                    </span>
+                </div>
+                <form th:if="${user.role.name() == 'OWNER'}"
+                      th:action="@{/yonetim/dukkanlar/{id}/kullanicilar/{userId}/parola(id=${tenant.id},userId=${user.id})}"
+                      action="#" method="post" class="mt-3">
+                    <button type="submit" class="btn-secondary text-sm">Sahibin parolasını sıfırla</button>
+                </form>
+            </li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

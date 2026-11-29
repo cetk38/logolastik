@@ -15,6 +15,7 @@ import app.shop.customer.CustomerService;
 import app.shop.customer.CustomerType;
 import app.shop.ledger.LedgerService;
 import app.shop.payment.PaymentMethod;
+import app.shop.report.DailyReportService;
 import app.shop.payment.PaymentService;
 import app.shop.product.ProductData;
 import app.shop.product.ProductKind;
@@ -99,6 +100,9 @@ class TenantFilterSqlTest extends IntegrationTest {
 
     @Autowired
     TireStorageService storages;
+
+    @Autowired
+    DailyReportService reports;
 
     @Autowired
     Fixtures fixtures;
@@ -218,6 +222,10 @@ class TenantFilterSqlTest extends IntegrationTest {
             storages.findByLabelToken(storages.get(storage).getLabelToken());
             storages.checkOut(storage, shop.ownerId());
             storages.search(StorageStatus.RETURNED, "", 50);
+
+            // Gün sonu ve ana ekran özeti
+            reports.today();
+            reports.forDay(java.time.LocalDate.now().minusDays(1));
         }));
 
         List<String> onBusinessTables = statements.stream()

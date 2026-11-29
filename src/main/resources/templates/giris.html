@@ -9,6 +9,9 @@
         Telefon ya da parola hatalı. Kontrol edip yeniden deneyin.
     </p>
     <p th:if="${param.cikis}" role="status" class="alert-info mt-6">Çıkış yapıldı.</p>
+    <p th:if="${param.kapandi}" role="status" class="alert-info mt-6">
+        Oturumunuz kapatıldı. Hesabınız etkinse yeniden giriş yapın; değilse dükkân sahibiyle görüşün.
+    </p>
 
     <form th:action="@{/giris}" action="/giris" method="post" class="mt-6 space-y-4">
         <div>

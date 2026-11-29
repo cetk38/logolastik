@@ -30,7 +30,7 @@
                       th:text="${@fmt.money(debtor.debt)}">5.500,00 TL</span>
             </a>
             <div class="mt-3 grid gap-2" th:classappend="${debtor.phone != null} ? 'grid-cols-2'">
-                <a th:href="@{/musteriler/{id}/tahsilat(id=${debtor.customerId},donus='veresiye')}" href="#"
+                <a data-write th:href="@{/musteriler/{id}/tahsilat(id=${debtor.customerId},donus='veresiye')}" href="#"
                    class="btn-secondary">Tahsilat al</a>
                 <a th:if="${debtor.phone != null}" th:href="|tel:+90${debtor.phone}|" href="tel:+905321112233"
                    class="btn-secondary">Ara</a>

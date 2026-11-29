@@ -30,7 +30,7 @@
             Dükkân müşteriye bu tutarı borçlu (ör. ödenmiş bir satış iptal edildi).
         </p>
     </div>
-    <a th:if="${account.balance.signum() > 0}" th:href="@{/musteriler/{id}/tahsilat(id=${customer.id})}" href="#"
+    <a data-write th:if="${account.balance.signum() > 0}" th:href="@{/musteriler/{id}/tahsilat(id=${customer.id})}" href="#"
        class="btn-primary mt-3">Tahsilat al</a>
 
     <a th:if="${customer.phone != null}" th:href="|tel:+90${customer.phone}|" href="tel:+905321234567"
@@ -59,7 +59,7 @@
     <p th:if="${vehicles.isEmpty()}" class="card mt-2 text-slate-600">Kayıtlı araç yok.</p>
 
     <!--/* Ana işlem tektir: borç varsa "Tahsilat al", yoksa "Araç ekle". */-->
-    <a th:href="@{/musteriler/{id}/araclar/yeni(id=${customer.id})}" href="#" class="mt-4"
+    <a data-write th:href="@{/musteriler/{id}/araclar/yeni(id=${customer.id})}" href="#" class="mt-4"
        th:classappend="${account.balance.signum() > 0} ? 'btn-secondary' : 'btn-primary'">Araç ekle</a>
 
     <h2 class="section-title mt-8">Raftaki emanet lastikler</h2>
@@ -79,7 +79,7 @@
         </li>
     </ul>
     <p th:if="${storedTires.isEmpty()}" class="card mt-2 text-slate-600">Rafta emanet lastiği yok.</p>
-    <a th:href="@{/lastik-oteli/yeni(musteri=${customer.id})}" href="#" class="btn-secondary mt-3">Emanet al</a>
+    <a data-write th:href="@{/lastik-oteli/yeni(musteri=${customer.id})}" href="#" class="btn-secondary mt-3">Emanet al</a>
 
     <h2 class="section-title mt-8">Hesap ekstresi</h2>
     <p th:if="${account.entries.isEmpty()}" class="card mt-2 text-slate-600">Henüz satış ya da tahsilat yok.</p>
