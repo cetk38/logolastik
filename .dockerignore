@@ -1,0 +1,9 @@
+.git
+.env
+target
+node_modules
+docs
+.idea
+.vscode
+*.iml
+.DS_Store
