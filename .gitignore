@@ -1,0 +1,24 @@
+# Gizli ayarlar (örnekleri .env.example içinde)
+.env
+
+# Derleme çıktıları
+target/
+node_modules/
+.mvn/wrapper/maven-wrapper.jar
+
+# Editörler
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+
+# İşletim sistemi
+.DS_Store
+
+# Claude Code yerel ayarları
+.claude/

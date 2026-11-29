@@ -1,0 +1,16 @@
+{
+  "name": "shop-frontend",
+  "private": true,
+  "description": "Yalnızca derleme: Tailwind CSS çıktısı ve htmx dosyası. Uygulama Node ile çalışmaz.",
+  "scripts": {
+    "build": "npm run build:css && npm run build:vendor",
+    "build:css": "tailwindcss -i src/main/frontend/app.css -o target/classes/static/css/app.css --minify 2>&1",
+    "build:vendor": "node src/main/frontend/copy-vendor.mjs",
+    "watch:css": "tailwindcss -i src/main/frontend/app.css -o target/classes/static/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "htmx.org": "2.0.11",
+    "tailwindcss": "4.3.5"
+  }
+}

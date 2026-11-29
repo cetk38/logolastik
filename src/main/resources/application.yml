@@ -1,0 +1,67 @@
+spring:
+  application:
+    name: shop
+  config:
+    # Yerel geliştirmede ayarlar proje kökündeki .env dosyasından okunur (bkz. .env.example).
+    # Kapsayıcıda aynı değerler ortam değişkeni olarak gelir.
+    import: optional:file:.env[.properties]
+  datasource:
+    # Uygulama kısıtlı kullanıcıyla bağlanır: tablo sahibi değildir, RLS'yi atlayamaz.
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:shop}
+    username: ${DB_APP_USER}
+    password: ${DB_APP_PASSWORD}
+  flyway:
+    # Göçler şema sahibi kullanıcıyla çalışır.
+    user: ${DB_OWNER_USER}
+    password: ${DB_OWNER_PASSWORD}
+    placeholders:
+      app_role: ${DB_APP_USER}
+  jpa:
+    # Kapalı: işlem dışında yapılan sorgu kiracı bağlamı taşımaz ve boş döner.
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  web:
+    resources:
+      chain:
+        strategy:
+          content:
+            enabled: true
+            paths: /css/**,/js/**
+      cache:
+        cachecontrol:
+          max-age: 365d
+
+server:
+  servlet:
+    session:
+      # Usta telefonda her gün yeniden giriş yapmasın.
+      timeout: 30d
+      cookie:
+        max-age: 30d
+        http-only: true
+        same-site: lax
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+      discovery:
+        enabled: false
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  product-name: "${APP_PRODUCT_NAME:[ÜRÜN ADI]}"
+  platform-admin:
+    phone: ${PLATFORM_ADMIN_PHONE:}
+    password: ${PLATFORM_ADMIN_PASSWORD:}
+    full-name: ${PLATFORM_ADMIN_NAME:Platform Yöneticisi}
+  dev-seed:
+    password: ${DEV_SEED_PASSWORD:}
