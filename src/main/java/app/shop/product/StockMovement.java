@@ -60,6 +60,13 @@ public class StockMovement extends TenantOwnedEntity {
     @Column(name = "sale_id")
     private Long saleId;
 
+    /**
+     * Alış faturasıyla giren stokta ve alış iptalinde ilgili alış; elle yapılan stok girişinde ve
+     * diğer hareketlerde {@code null}.
+     */
+    @Column(name = "purchase_id")
+    private Long purchaseId;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -68,7 +75,7 @@ public class StockMovement extends TenantOwnedEntity {
     }
 
     StockMovement(Long productId, StockMovementType type, int quantity, BigDecimal unitCostGross, String note,
-            Long createdBy, UUID requestId, Long saleId) {
+            Long createdBy, UUID requestId, Long saleId, Long purchaseId) {
         if (quantity == 0) {
             throw new IllegalArgumentException("Hareket adedi sıfır olamaz");
         }
@@ -80,6 +87,11 @@ public class StockMovement extends TenantOwnedEntity {
         this.createdBy = createdBy;
         this.requestId = requestId;
         this.saleId = saleId;
+        this.purchaseId = purchaseId;
+    }
+
+    public Long getPurchaseId() {
+        return purchaseId;
     }
 
     public Long getSaleId() {

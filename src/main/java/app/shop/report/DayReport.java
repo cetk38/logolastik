@@ -17,10 +17,13 @@ import java.time.LocalDate;
  * @param cancelledSalesTotal o gün iptal edilen satışların toplamı
  * @param refundedWithSales o gün satış iptaliyle iptal edilen (geri verilen) para, yönteme göre
  * @param cancelledCollections o gün iptal edilen borç tahsilatları, yönteme göre
+ * @param paidToSuppliers o gün tedarikçilere ödenen para (peşin alış dahil), yönteme göre
+ * @param cancelledSupplierPayments o gün iptal edilen tedarikçi ödemeleri (kasaya geri döner), yönteme göre
  */
 public record DayReport(LocalDate day, long saleCount, BigDecimal salesTotal, MethodAmounts receivedWithSales,
         MethodAmounts receivedCollections, BigDecimal creditOpened, long cancelledSaleCount,
-        BigDecimal cancelledSalesTotal, MethodAmounts refundedWithSales, MethodAmounts cancelledCollections) {
+        BigDecimal cancelledSalesTotal, MethodAmounts refundedWithSales, MethodAmounts cancelledCollections,
+        MethodAmounts paidToSuppliers, MethodAmounts cancelledSupplierPayments) {
 
     /** O gün alınan bütün para (satışla ve borç tahsilatı), yönteme göre. */
     public MethodAmounts received() {
@@ -32,14 +35,22 @@ public record DayReport(LocalDate day, long saleCount, BigDecimal salesTotal, Me
         return refundedWithSales.plus(cancelledCollections);
     }
 
-    /** Kasa: o gün alınan − o gün iptal edilen (geri verilen), yönteme göre. */
-    public MethodAmounts net() {
-        return received().minus(refunded());
+    /** O gün tedarikçilere ödenip kasadan çıkan para (iptal edilenler geri eklenmiş), yönteme göre. */
+    public MethodAmounts paidOut() {
+        return paidToSuppliers.minus(cancelledSupplierPayments);
     }
 
-    /** O gün hiçbir satış, tahsilat ya da iptal yok. */
+    /**
+     * Kasa: o gün alınan − o gün iptal edilen (geri verilen) − tedarikçilere ödenen, yönteme göre.
+     */
+    public MethodAmounts net() {
+        return received().minus(refunded()).minus(paidOut());
+    }
+
+    /** O gün hiçbir satış, tahsilat, ödeme ya da iptal yok. */
     public boolean empty() {
-        return saleCount == 0 && cancelledSaleCount == 0 && received().isZero() && refunded().isZero();
+        return saleCount == 0 && cancelledSaleCount == 0 && received().isZero() && refunded().isZero()
+                && paidToSuppliers.isZero() && cancelledSupplierPayments.isZero();
     }
 
 }

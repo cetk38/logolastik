@@ -9,7 +9,10 @@ public enum StockMovementType {
     SALE_CANCEL("Satış iptali"),
 
     /** Sayım düzeltmesi ya da açılış stoğu. */
-    ADJUSTMENT("Düzeltme");
+    ADJUSTMENT("Düzeltme"),
+
+    /** Alış faturası iptal edildi: alışla giren adet geri düşer. */
+    PURCHASE_CANCEL("Alış iptali");
 
     private final String label;
 

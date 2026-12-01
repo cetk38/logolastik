@@ -39,6 +39,12 @@ public class DailyReportService {
             select coalesce(sum(p.amount), 0) from Payment p
             where p.saleId in (select s.id from Sale s where s.createdAt >= :from and s.createdAt < :to)
             """;
+    /** Tedarikçilere ödenen ({@code paidAt}) ya da o gün iptal edilen ({@code cancelledAt}) para. */
+    private static final String SUPPLIER_PAYMENTS_BY_METHOD = """
+            select sp.method, coalesce(sum(sp.amount), 0) from SupplierPayment sp
+            where sp.%1$s >= :from and sp.%1$s < :to
+            group by sp.method
+            """;
     private static final String PAYMENTS_BY_METHOD = """
             select p.method, coalesce(sum(p.amount), 0) from Payment p
             where p.%1$s >= :from and p.%1$s < :to and p.saleId is %2$s
@@ -72,7 +78,9 @@ public class DailyReportService {
                 salesTotal.subtract(paidWithTheseSales),
                 count(cancelled[0]), money(cancelled[1]),
                 byMethod("cancelledAt", "not null", from, to),
-                byMethod("cancelledAt", "null", from, to));
+                byMethod("cancelledAt", "null", from, to),
+                supplierPayments("paidAt", from, to),
+                supplierPayments("cancelledAt", from, to));
     }
 
     /** Bugünün (İstanbul saatiyle) raporu; ana ekran özeti. */
@@ -93,6 +101,18 @@ public class DailyReportService {
     private MethodAmounts byMethod(String timeField, String saleLink, Instant from, Instant to) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = entityManager.createQuery(PAYMENTS_BY_METHOD.formatted(timeField, saleLink))
+                .setParameter("from", from).setParameter("to", to).getResultList();
+        MethodAmounts amounts = MethodAmounts.NONE;
+        for (Object[] row : rows) {
+            amounts = amounts.with((PaymentMethod) row[0], money(row[1]));
+        }
+        return amounts;
+    }
+
+    /** @param timeField {@code paidAt} (ödenen) ya da {@code cancelledAt} (iptal edilen) */
+    private MethodAmounts supplierPayments(String timeField, Instant from, Instant to) {
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = entityManager.createQuery(SUPPLIER_PAYMENTS_BY_METHOD.formatted(timeField))
                 .setParameter("from", from).setParameter("to", to).getResultList();
         MethodAmounts amounts = MethodAmounts.NONE;
         for (Object[] row : rows) {
