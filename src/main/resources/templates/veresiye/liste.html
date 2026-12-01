@@ -2,7 +2,10 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Veresiye', ~{::main})}">
 <body>
 <main class="page-wide mx-auto max-w-xl px-4 pt-4 pb-8 lg:max-w-6xl lg:px-8">
-    <h1 class="text-xl font-bold">Veresiye</h1>
+    <div class="list-toolbar flex items-center justify-between gap-3">
+        <h1 class="text-xl font-bold">Veresiye</h1>
+        <button type="button" data-print class="btn-small list-toolbar-extra">Yazdır</button>
+    </div>
 
     <div th:unless="${debtors.isEmpty()}" class="card mt-3 lg:max-w-md">
         <p class="text-sm text-slate-500">Toplam alacak</p>
@@ -47,6 +50,7 @@
         </tr>
         </tbody>
     </table>
+    <p th:unless="${debtors.isEmpty()}" class="table-footer" th:text="|Kayıt sayısı: ${debtors.size()}|">Kayıt sayısı: 12</p>
 
     <!--/* Borç büyükten küçüğe. Her satırda tek dokunuşla tahsilat ve arama. */-->
     <ul th:unless="${debtors.isEmpty()}" class="mt-3 space-y-2 lg:hidden">

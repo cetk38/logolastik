@@ -2,9 +2,11 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Lastik oteli', ~{::main})}">
 <body>
 <main class="page-wide mx-auto max-w-xl px-4 pt-4 pb-28 lg:max-w-6xl lg:px-8 lg:pb-10">
-    <div class="flex items-center justify-between gap-3">
+    <!--/* Geniş ekranda pencerenin araç çubuğu (başlık, pencerenin başlık çubuğundadır). */-->
+    <div class="list-toolbar flex items-center justify-between gap-3">
         <h1 class="text-xl font-bold">Lastik oteli</h1>
         <a data-write th:href="@{/lastik-oteli/yeni}" href="/lastik-oteli/yeni" class="page-action">Yeni emanet</a>
+        <button type="button" data-print class="btn-small list-toolbar-extra">Yazdır</button>
     </div>
 
     <!--/* Sekmeler: raftakiler ve teslim edilenler. */-->
@@ -60,6 +62,7 @@
             </tr>
             </tbody>
         </table>
+        <p th:unless="${page.rows.isEmpty()}" class="table-footer" th:text="${page.hasMore} ? |İlk ${page.rows.size()} kayıt gösteriliyor| : |Kayıt sayısı: ${page.rows.size()}|">Kayıt sayısı: 12</p>
 
         <ul th:unless="${page.rows.isEmpty()}" class="space-y-2 lg:hidden">
             <li th:each="row : ${page.rows}">

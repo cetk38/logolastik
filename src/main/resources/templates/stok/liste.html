@@ -2,9 +2,11 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Stok', ~{::main})}">
 <body>
 <main class="page-wide mx-auto max-w-xl px-4 pt-4 lg:max-w-6xl lg:px-8 lg:pb-10" th:classappend="${owner} ? 'pb-28' : 'pb-8'">
-    <div class="flex items-center justify-between gap-3">
+    <!--/* Geniş ekranda pencerenin araç çubuğu (başlık, pencerenin başlık çubuğundadır). */-->
+    <div class="list-toolbar flex items-center justify-between gap-3">
         <h1 class="text-xl font-bold">Stok</h1>
         <a th:if="${owner}" data-write th:href="@{/stok/yeni}" href="/stok/yeni" class="page-action">Yeni ürün</a>
+        <button type="button" data-print class="btn-small list-toolbar-extra">Yazdır</button>
     </div>
 
     <!--/* Yazdıkça ve süzgeç seçildikçe arar (htmx); htmx yoksa "Ara" düğmesiyle çalışır. */-->
@@ -76,6 +78,7 @@
             </tr>
             </tbody>
         </table>
+        <p th:unless="${result.items.isEmpty()}" class="table-footer" th:text="${result.hasMore} ? |İlk ${result.items.size()} kayıt gösteriliyor| : |Kayıt sayısı: ${result.items.size()}|">Kayıt sayısı: 12</p>
 
         <ul th:unless="${result.items.isEmpty()}" class="space-y-2 lg:hidden">
             <li th:each="p : ${result.items}">

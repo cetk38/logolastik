@@ -3,7 +3,10 @@
 <body>
 <main class="page-wide mx-auto max-w-xl px-4 pt-4 pb-28 lg:max-w-6xl lg:px-8 lg:pb-10">
     <!--/* "Yeni satış" geniş ekranda sol menünün en üstündedir; burada ayrıca gösterilmez. */-->
-    <h1 class="text-xl font-bold">Satışlar</h1>
+    <div class="list-toolbar flex items-center justify-between gap-3">
+        <h1 class="text-xl font-bold">Satışlar</h1>
+        <button type="button" data-print class="btn-small list-toolbar-extra">Yazdır</button>
+    </div>
 
     <!--/* Gün seçimi: önceki ve sonraki gün; gelecek günlere gidilmez. */-->
     <nav class="mt-3 flex items-center justify-between gap-2 lg:max-w-md" aria-label="Gün seçimi">
@@ -50,6 +53,7 @@
         </tr>
         </tbody>
     </table>
+    <p th:unless="${rows.isEmpty()}" class="table-footer" th:text="|Kayıt sayısı: ${rows.size()}|">Kayıt sayısı: 12</p>
 
     <ul th:unless="${rows.isEmpty()}" class="mt-3 space-y-2 lg:hidden">
         <li th:each="row : ${rows}">

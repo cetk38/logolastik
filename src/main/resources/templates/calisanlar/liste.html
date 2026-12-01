@@ -2,9 +2,11 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Çalışanlar', ~{::main})}">
 <body>
 <main class="page-wide mx-auto max-w-xl px-4 pt-4 pb-28 lg:max-w-6xl lg:px-8 lg:pb-10">
-    <div class="flex items-center justify-between gap-3">
+    <!--/* Geniş ekranda pencerenin araç çubuğu (başlık, pencerenin başlık çubuğundadır). */-->
+    <div class="list-toolbar flex items-center justify-between gap-3">
         <h1 class="text-xl font-bold">Çalışanlar</h1>
         <a data-write th:href="@{/calisanlar/yeni}" href="/calisanlar/yeni" class="page-action">Çalışan ekle</a>
+        <button type="button" data-print class="btn-small list-toolbar-extra">Yazdır</button>
     </div>
 
     <div class="lg:max-w-xl">
