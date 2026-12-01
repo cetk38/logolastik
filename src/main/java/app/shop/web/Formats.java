@@ -59,6 +59,13 @@ public class Formats {
     }
 
     /** {@code 29.11.2026} */
+    /** Bugün, İstanbul saatiyle: {@code 01.12.2026 Salı} (durum çubuğu). */
+    public String today() {
+        LocalDate today = LocalDate.now(ISTANBUL);
+        return date(today) + " " + today.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL,
+                java.util.Locale.forLanguageTag("tr-TR"));
+    }
+
     public String date(LocalDate date) {
         return date == null ? "" : DATE.format(date);
     }

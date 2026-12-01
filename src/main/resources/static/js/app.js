@@ -84,3 +84,36 @@ document.addEventListener("click", (event) => {
     other.toggleAttribute("data-selected", other === bar);
   });
 });
+
+// Sol menüde ara: yazdıkça bağlantıları ve boş kalan grupları gizler; Enter ilk bağlantıyı açar.
+// Betik yoksa kutu görünmez (hidden), menü olduğu gibi kullanılır.
+document.querySelectorAll("[data-menu-search]").forEach((input) => {
+  const menu = input.closest("#yan-menu");
+  if (!menu) {
+    return;
+  }
+  input.hidden = false;
+  const normalize = (text) => text.toLocaleLowerCase("tr").trim();
+  const visibleLinks = () => [...menu.querySelectorAll("nav .nav-link")].filter((link) => !link.hidden);
+  input.addEventListener("input", () => {
+    const query = normalize(input.value);
+    menu.querySelectorAll("nav .menu-group").forEach((group) => {
+      let any = false;
+      group.querySelectorAll(".nav-link").forEach((link) => {
+        const match = query === "" || normalize(link.textContent).includes(query);
+        link.hidden = !match;
+        any = any || match;
+      });
+      group.hidden = !any;
+    });
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      const first = visibleLinks()[0];
+      if (first) {
+        event.preventDefault();
+        window.location.href = first.href;
+      }
+    }
+  });
+});

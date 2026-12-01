@@ -104,12 +104,30 @@ class MenuTest extends IntegrationTest {
         assertThat(home).containsPattern("<aside[^>]*id=\"yan-menu\"[\\s\\S]*data-write href=\"/satis/yeni\" class=\"btn-primary\"");
     }
 
+    /** Klasik masaüstü görünümü: pencere başlığı sayfanın adı, durum çubuğunda dükkân ve kullanıcı. */
+    @Test
+    void desktopShell_showsWindowTitle_statusBar_andGroupedMenu() throws Exception {
+        String home = page("/", owner);
+
+        assertThat(home).contains("class=\"shell lg:pl-64 print:pl-0\"")
+                .containsPattern("class=\"window-title[^\"]*\"[^>]*>Ana ekran<")
+                .containsPattern("<footer class=\"status-bar\"[\\s\\S]*" + java.util.regex.Pattern.quote(shop.name()))
+                .contains("data-menu-search")
+                .contains(">Satış</p>").contains(">Cari</p>").contains(">Stok ve emanet</p>").contains(">Yönetim</p>");
+        // Çalışanın menüsünde Yönetim grubu yok.
+        assertThat(page("/", staff)).doesNotContain(">Yönetim</p>").contains(">Satış</p>");
+
+        String sales = page("/satislar", staff);
+        assertThat(sales).contains("list-toolbar").contains("data-print");
+    }
+
     @Test
     void loginPage_hasNoMenu() throws Exception {
         String login = mvc.perform(get("/giris")).andExpect(status().isOk()).andReturn().getResponse()
                 .getContentAsString();
 
-        assertThat(login).doesNotContain("id=\"yan-menu\"").doesNotContain("nav-link").doesNotContain("lg:pl-64");
+        assertThat(login).doesNotContain("id=\"yan-menu\"").doesNotContain("nav-link").doesNotContain("lg:pl-64")
+                .doesNotContain("window-title").doesNotContain("status-bar");
     }
 
     @Test

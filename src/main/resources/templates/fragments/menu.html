@@ -7,23 +7,45 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
 
-<!--/* Sayfa bağlantıları; rol görmemesi gerekeni hiç basılmaz (yetki ayrıca sunucuda denetlenir). */-->
+<!--/*
+  Sayfa bağlantıları; rol görmemesi gerekeni hiç basılmaz (yetki ayrıca sunucuda denetlenir).
+  Bağlantılar gruplar hâlindedir; grup başlıkları yalnızca soldaki koyu menüde görünür
+  (.menu-group-title), "Menüde ara" kutusu grupları süzer (app.js).
+*/-->
 <th:block th:fragment="links">
     <nav sec:authorize="hasAnyRole('OWNER', 'STAFF')" aria-label="Dükkân menüsü" class="space-y-1">
-        <a th:replace="~{fragments/menu :: link(@{/}, 'HOME', 'Ana ekran')}"></a>
-        <a th:replace="~{fragments/menu :: link(@{/satislar}, 'SALES', 'Satışlar')}"></a>
-        <a th:replace="~{fragments/menu :: link(@{/musteriler}, 'CUSTOMERS', 'Müşteriler')}"></a>
-        <a th:replace="~{fragments/menu :: link(@{/veresiye}, 'DEBTS', 'Veresiye')}"></a>
-        <a th:replace="~{fragments/menu :: link(@{/stok}, 'STOCK', 'Stok')}"></a>
-        <a th:replace="~{fragments/menu :: link(@{/lastik-oteli}, 'TIRE_HOTEL', 'Lastik oteli')}"></a>
-        <th:block sec:authorize="hasRole('OWNER')">
-            <a th:replace="~{fragments/menu :: link(@{/rapor/gun-sonu}, 'REPORT', 'Gün sonu')}"></a>
+        <div class="menu-group space-y-1">
+            <a th:replace="~{fragments/menu :: link(@{/}, 'HOME', 'Ana ekran')}"></a>
+        </div>
+        <div class="menu-group space-y-1">
+            <p class="menu-group-title">Satış</p>
+            <a th:replace="~{fragments/menu :: link(@{/satislar}, 'SALES', 'Satışlar')}"></a>
+            <!--/* sec:authorize th:replace'tan sonra işlenir; koşul bu yüzden ayrı blokta. */-->
+            <th:block sec:authorize="hasRole('OWNER')">
+                <a th:replace="~{fragments/menu :: link(@{/rapor/gun-sonu}, 'REPORT', 'Gün sonu')}"></a>
+            </th:block>
+        </div>
+        <div class="menu-group space-y-1">
+            <p class="menu-group-title">Cari</p>
+            <a th:replace="~{fragments/menu :: link(@{/musteriler}, 'CUSTOMERS', 'Müşteriler')}"></a>
+            <a th:replace="~{fragments/menu :: link(@{/veresiye}, 'DEBTS', 'Veresiye')}"></a>
+        </div>
+        <div class="menu-group space-y-1">
+            <p class="menu-group-title">Stok ve emanet</p>
+            <a th:replace="~{fragments/menu :: link(@{/stok}, 'STOCK', 'Stok')}"></a>
+            <a th:replace="~{fragments/menu :: link(@{/lastik-oteli}, 'TIRE_HOTEL', 'Lastik oteli')}"></a>
+        </div>
+        <div sec:authorize="hasRole('OWNER')" class="menu-group space-y-1">
+            <p class="menu-group-title">Yönetim</p>
             <a th:replace="~{fragments/menu :: link(@{/calisanlar}, 'STAFF', 'Çalışanlar')}"></a>
-        </th:block>
+        </div>
     </nav>
     <nav sec:authorize="hasRole('PLATFORM_ADMIN')" aria-label="Yönetim menüsü" class="space-y-1">
-        <a th:replace="~{fragments/menu :: link(@{/yonetim}, 'ADMIN_SHOPS', 'Dükkânlar')}"></a>
-        <a th:replace="~{fragments/menu :: link(@{/yonetim/dukkanlar/yeni}, 'ADMIN_NEW_SHOP', 'Yeni dükkân')}"></a>
+        <div class="menu-group space-y-1">
+            <p class="menu-group-title">Yönetim</p>
+            <a th:replace="~{fragments/menu :: link(@{/yonetim}, 'ADMIN_SHOPS', 'Dükkânlar')}"></a>
+            <a th:replace="~{fragments/menu :: link(@{/yonetim/dukkanlar/yeni}, 'ADMIN_NEW_SHOP', 'Yeni dükkân')}"></a>
+        </div>
     </nav>
 </th:block>
 

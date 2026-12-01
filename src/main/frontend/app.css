@@ -247,3 +247,217 @@
     @apply text-right whitespace-nowrap tabular-nums;
   }
 }
+
+/*
+ * Klasik masaüstü görünümü (yalnızca geniş ekran, lg = 1024 px ve üstü; telefon görünümü
+ * değişmez). Alışılmış ön muhasebe programlarındaki gibi: gri-beyaz yüzeyler, köşeli kenarlar,
+ * sık satırlı tablolar, pencere başlık çubuğu, altta durum çubuğu. Fareyle kullanıldığı için
+ * dokunma hedefleri burada 36 px'e iner. Kapsam: giriş yapılmış sayfaların içerik alanı
+ * (.shell) ve sol menü (#yan-menu); giriş sayfası modern kalır.
+ */
+@layer components {
+  /* Pencere: sayfayı çevreleyen çerçeve ve başlık çubuğu (layout.html). Telefonda görünmez. */
+  .window-title {
+    @apply hidden;
+  }
+
+  .status-bar {
+    @apply hidden;
+  }
+
+  /* Liste penceresindeki araç çubuğu ve tablo altındaki kayıt sayısı (telefonda görünmez). */
+  .list-toolbar-extra,
+  .table-footer {
+    @apply hidden;
+  }
+
+  /* Menü grup başlıkları yalnızca soldaki koyu menüde görünür. */
+  .menu-group-title {
+    @apply hidden;
+  }
+
+  @media (width >= 64rem) {
+    .shell,
+    #yan-menu {
+      font-family: "Segoe UI", Tahoma, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    .shell {
+      @apply pb-8 text-sm;
+    }
+
+    /* Pencere çerçevesi: dar sayfalar (form, ayrıntı) ve geniş sayfalar (liste). */
+    .window {
+      @apply mx-auto my-4 w-[calc(100%-2.5rem)] max-w-2xl border border-slate-300 bg-white shadow-sm;
+    }
+
+    .window:has(> main.page-wide) {
+      @apply max-w-6xl;
+    }
+
+    .window-title {
+      @apply flex min-h-9 items-center gap-2 border-b border-slate-300 bg-linear-to-b from-slate-50 to-slate-200 px-3 text-sm font-semibold text-slate-800 select-none;
+    }
+
+    .window-title::before {
+      content: "";
+      @apply inline-block size-3 shrink-0 rounded-[2px] bg-blue-800;
+    }
+
+    /* Başlık çubuğu sayfanın başlığını gösterir; sayfadaki h1 ekran okuyucu için kalır. */
+    .window > main h1 {
+      @apply sr-only;
+    }
+
+    /* Durum çubuğu: ekranın altında, menünün sağında. */
+    .status-bar {
+      @apply fixed right-0 bottom-0 left-64 z-10 flex h-7 items-center gap-0 border-t border-slate-300 bg-slate-100 text-xs text-slate-700 print:hidden;
+    }
+
+    .status-bar > span {
+      @apply flex h-full items-center border-r border-slate-300 px-3;
+    }
+
+    .status-bar > span:last-child {
+      @apply ml-auto border-r-0 border-l pr-5;
+    }
+
+    /* Liste penceresi: üstte araç çubuğu (Ekle, Yazdır), altta kayıt sayısı. */
+    .list-toolbar {
+      @apply -mx-8 -mt-4 mb-3 flex items-center justify-start! gap-2 border-b border-slate-200 bg-slate-50 px-8 py-2;
+    }
+
+    .list-toolbar-extra {
+      @apply inline-flex;
+    }
+
+    .table-footer {
+      @apply block border border-t-0 border-slate-300 bg-slate-50 px-2 py-1 text-xs text-slate-600;
+    }
+
+    /* Yüzeyler ve denetimler: köşeli, ince kenarlı, daha sık. */
+    .shell .card {
+      @apply rounded-sm border-slate-300 p-3;
+    }
+
+    .shell .tile {
+      @apply min-h-20 rounded-sm border-slate-300 p-3;
+    }
+
+    .shell .input {
+      @apply min-h-9 rounded-sm border-slate-400 px-2 text-sm;
+    }
+
+    .shell .textarea {
+      @apply min-h-16 rounded-sm border-slate-400 px-2 py-1.5 text-sm;
+    }
+
+    .shell .btn-primary,
+    #yan-menu .btn-primary {
+      @apply min-h-10 rounded-sm bg-blue-800 text-base hover:bg-blue-900;
+    }
+
+    .shell .btn-danger {
+      @apply min-h-10 rounded-sm text-base;
+    }
+
+    .shell .btn-secondary {
+      @apply min-h-9 rounded-sm border-slate-400 bg-linear-to-b from-white to-slate-100 text-sm hover:to-slate-200;
+    }
+
+    .shell .btn-small,
+    .shell .page-action {
+      @apply min-h-8 rounded-sm px-3 text-sm;
+    }
+
+    .shell .btn-small {
+      @apply border-slate-400 bg-linear-to-b from-white to-slate-100 hover:to-slate-200;
+    }
+
+    .shell .page-action {
+      @apply bg-blue-800 shadow-none hover:bg-blue-900;
+    }
+
+    .shell .choice {
+      @apply min-h-9 rounded-sm border-slate-400 text-sm;
+    }
+
+    .shell .chip {
+      @apply min-h-8 rounded-sm border-slate-400 px-3;
+    }
+
+    .shell .qty-btn {
+      @apply size-9 rounded-sm border-slate-400 text-xl;
+    }
+
+    .shell .badge {
+      @apply rounded-sm;
+    }
+
+    .shell .plate {
+      @apply rounded-sm py-0 text-xs;
+    }
+
+    .shell .alert-success,
+    .shell .alert-warning,
+    .shell .alert-error,
+    .shell .alert-info,
+    .shell .hint-warning {
+      @apply rounded-sm;
+    }
+
+    /* Kart formları: etiket solda, alan sağda (alışılmış masaüstü formu). */
+    .shell form div:has(> label.label + :is(.input, .textarea, select)) {
+      display: grid;
+      grid-template-columns: 10rem minmax(0, 1fr);
+      column-gap: 1rem;
+      align-items: start;
+    }
+
+    .shell form div:has(> label.label + :is(.input, .textarea, select)) > label.label {
+      @apply mb-0 pt-2 text-sm;
+    }
+
+    .shell form div:has(> label.label + :is(.input, .textarea, select)) > :not(label) {
+      grid-column: 2;
+    }
+
+    /* Klasik tablo: ızgara çizgileri, gri başlık, dönüşümlü satır rengi, sabit başlık. */
+    .data-table {
+      @apply border-collapse rounded-none border-slate-300 text-[13px];
+    }
+
+    .data-table th {
+      @apply sticky top-0 z-[1] border-r border-b border-slate-300 bg-linear-to-b from-slate-50 to-slate-200 px-2 py-1.5 text-xs font-semibold tracking-normal text-slate-700 normal-case;
+    }
+
+    .data-table td {
+      @apply border-r border-b border-slate-200 px-2 py-1.5;
+    }
+
+    .data-table tbody tr:nth-child(even) {
+      @apply bg-slate-50;
+    }
+
+    .data-table tbody tr {
+      @apply hover:bg-blue-50;
+    }
+
+    .data-table .row-link {
+      @apply font-medium text-blue-900;
+    }
+
+    .section-title {
+      @apply text-xs tracking-normal text-slate-600;
+    }
+
+    /* Sol menü: klasik modül listesi, sık satırlar, grup başlıkları. */
+    #yan-menu .nav-link {
+      @apply min-h-9 rounded-sm text-sm;
+    }
+
+    .menu-dark .menu-group-title {
+      @apply mt-3 block px-3 pb-1 text-[11px] font-semibold tracking-wide text-slate-400 uppercase;
+    }
+  }
+}
