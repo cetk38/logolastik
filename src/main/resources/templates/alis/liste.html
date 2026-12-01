@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<!--/* Alışlar: fatura tarihi en yeni üstte; açık kalan tutar ve vade. Yalnızca dükkân sahibi. */-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Alışlar', ~{::main})}">
+<body>
+<main class="page-wide mx-auto max-w-xl px-4 pt-4 pb-28 lg:max-w-6xl lg:px-8 lg:pb-10">
+    <div class="list-toolbar flex items-center justify-between gap-3">
+        <h1 class="text-xl font-bold">Alışlar</h1>
+        <a data-write th:href="@{/alis/yeni}" href="/alis/yeni" class="page-action">Yeni alış</a>
+        <button type="button" data-print class="btn-small list-toolbar-extra">Yazdır</button>
+    </div>
+
+    <!--/* Geniş ekran: tablo. Telefonda aşağıdaki kartlar. */-->
+    <table th:unless="${rows.isEmpty()}" class="data-table mt-4 hidden lg:table">
+        <thead>
+        <tr>
+            <th scope="col">No</th>
+            <th scope="col">Fatura tarihi</th>
+            <th scope="col">Tedarikçi</th>
+            <th scope="col">Fatura no</th>
+            <th scope="col">Vade</th>
+            <th scope="col" class="num">Tutar</th>
+            <th scope="col" class="num">Kalan</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="row : ${rows}" th:with="purchase=${row.purchase}" th:classappend="${purchase.cancelled} ? 'opacity-60'">
+            <td><a th:href="@{/alislar/{id}(id=${purchase.id})}" href="#" class="row-link"
+                   th:text="${purchase.purchaseNo}">3</a></td>
+            <td class="whitespace-nowrap" th:text="${@fmt.date(purchase.invoiceDate)}">17.11.2026</td>
+            <td th:text="${row.supplierName}">Lastik Dağıtım A.Ş.</td>
+            <td class="text-slate-600" th:text="${purchase.documentNo ?: '—'}">A-123</td>
+            <td class="whitespace-nowrap">
+                <span th:if="${purchase.cancelled}" class="badge badge-warning">iptal</span>
+                <span th:if="${!purchase.cancelled and row.open != null}"
+                      th:classappend="${row.open.overdue} ? 'font-semibold text-red-700'"
+                      th:text="${@fmt.date(purchase.dueDate)}">15.02.2027</span>
+                <span th:if="${!purchase.cancelled and row.open == null}" class="text-slate-500">Ödendi</span>
+            </td>
+            <td class="num font-semibold" th:classappend="${purchase.cancelled} ? 'line-through'"
+                th:text="${@fmt.money(purchase.totalGross)}">20.000,00 TL</td>
+            <td class="num" th:classappend="${row.open != null and row.open.overdue} ? 'font-semibold text-red-700'"
+                th:text="${row.open != null} ? ${@fmt.money(row.remaining())} : '—'">12.000,00 TL</td>
+        </tr>
+        </tbody>
+    </table>
+    <p th:unless="${rows.isEmpty()}" class="table-footer"
+       th:text="${limited} ? |Son ${rows.size()} alış gösteriliyor| : |Kayıt sayısı: ${rows.size()}|">Kayıt sayısı: 3</p>
+
+    <ul th:unless="${rows.isEmpty()}" class="mt-3 space-y-2 lg:hidden">
+        <li th:each="row : ${rows}" th:with="purchase=${row.purchase}">
+            <a th:href="@{/alislar/{id}(id=${purchase.id})}" href="#" class="card block active:bg-slate-50"
+               th:classappend="${purchase.cancelled} ? 'opacity-60'">
+                <span class="flex items-start justify-between gap-3">
+                    <span class="font-semibold">
+                        No <span th:text="${purchase.purchaseNo}">3</span>
+                        <span class="font-normal text-slate-500">· <span th:text="${@fmt.date(purchase.invoiceDate)}">17.11.2026</span></span>
+                    </span>
+                    <span class="shrink-0 font-semibold whitespace-nowrap" th:classappend="${purchase.cancelled} ? 'line-through'"
+                          th:text="${@fmt.money(purchase.totalGross)}">20.000,00 TL</span>
+                </span>
+                <span class="mt-1 block text-sm text-slate-700" th:text="${row.supplierName}">Lastik Dağıtım A.Ş.</span>
+                <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+                    <span th:if="${purchase.cancelled}" class="badge badge-warning">iptal</span>
+                    <span th:if="${!purchase.cancelled and row.open != null}"
+                          th:classappend="${row.open.overdue} ? 'font-semibold text-red-700'"
+                          th:text="|Kalan ${@fmt.money(row.remaining())} · vade ${@fmt.date(purchase.dueDate)}|">Kalan 12.000,00 TL · vade 15.02.2027</span>
+                    <span th:if="${!purchase.cancelled and row.open == null}">Ödendi</span>
+                </span>
+            </a>
+        </li>
+    </ul>
+
+    <p th:if="${rows.isEmpty()}" class="card mt-3 text-slate-600">
+        Henüz alış yok. Toptancıdan gelen faturayı "Yeni alış" ile girin; stok kendiliğinden artar.
+    </p>
+
+    <div class="bottom-bar lg:hidden">
+        <div class="mx-auto max-w-xl">
+            <a data-write th:href="@{/alis/yeni}" href="/alis/yeni" class="btn-primary">Yeni alış</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

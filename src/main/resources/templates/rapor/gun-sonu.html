@@ -24,7 +24,7 @@
     <p th:if="${report.empty()}" class="card mt-3 text-slate-600">Bu gün için kayıtlı satış, tahsilat ya da iptal yok.</p>
 
     <th:block th:unless="${report.empty()}">
-        <!--/* Kasa: o gün alınan − o gün geri verilen, yönteme göre. */-->
+        <!--/* Kasa: o gün alınan − o gün geri verilen − tedarikçilere ödenen, yönteme göre. */-->
         <section class="card mt-3">
             <h2 class="section-title">Kasa</h2>
             <dl class="mt-2 space-y-1">
@@ -48,6 +48,27 @@
             <p th:unless="${report.refunded().isZero()}" class="mt-2 text-sm text-slate-600">
                 O gün iptal edilip geri verilen para düşülmüştür (bkz. İptaller).
             </p>
+            <p th:unless="${report.paidOut().isZero()}" class="mt-2 text-sm text-slate-600">
+                Tedarikçilere ödenen para düşülmüştür (bkz. Tedarikçi ödemeleri).
+            </p>
+        </section>
+
+        <!--/* Tedarikçilere o gün ödenen para (peşin alış dahil); o gün iptal edilen ödeme geri eklenir. */-->
+        <section th:unless="${report.paidToSuppliers.isZero() and report.cancelledSupplierPayments.isZero()}"
+                 id="tedarikci-odemeleri" class="card mt-3">
+            <h2 class="section-title">Tedarikçi ödemeleri</h2>
+            <dl class="mt-2 space-y-1">
+                <div th:each="method : ${methods}" th:unless="${report.paidToSuppliers.of(method).signum() == 0}"
+                     class="flex items-baseline justify-between gap-3">
+                    <dt th:text="|Ödenen (${method.label()})|">Ödenen (Nakit)</dt>
+                    <dd class="font-semibold whitespace-nowrap" th:text="${@fmt.money(report.paidToSuppliers.of(method))}">5.000,00 TL</dd>
+                </div>
+                <div th:unless="${report.cancelledSupplierPayments.isZero()}"
+                     class="flex items-baseline justify-between gap-3 text-sm text-slate-600">
+                    <dt>İptal edilen ödeme (kasaya geri)</dt>
+                    <dd class="whitespace-nowrap" th:text="${@fmt.money(report.cancelledSupplierPayments.total())}">500,00 TL</dd>
+                </div>
+            </dl>
         </section>
 
         <section class="card mt-3">

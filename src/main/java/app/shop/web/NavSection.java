@@ -13,6 +13,8 @@ public enum NavSection {
     TIRE_HOTEL,
     REPORT,
     STAFF,
+    PURCHASES,
+    SUPPLIERS,
     PASSWORD,
     ADMIN_SHOPS,
     ADMIN_NEW_SHOP;
@@ -48,6 +50,12 @@ public enum NavSection {
         }
         if (under(path, "/calisanlar")) {
             return STAFF;
+        }
+        if (under(path, "/alislar") || under(path, "/alis")) {
+            return PURCHASES;
+        }
+        if (under(path, "/tedarikciler") || under(path, "/tedarikci-odemeleri")) {
+            return SUPPLIERS;
         }
         if (under(path, "/parola")) {
             return PASSWORD;

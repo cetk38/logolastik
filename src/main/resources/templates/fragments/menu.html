@@ -35,6 +35,12 @@
             <a th:replace="~{fragments/menu :: link(@{/stok}, 'STOCK', 'Stok')}"></a>
             <a th:replace="~{fragments/menu :: link(@{/lastik-oteli}, 'TIRE_HOTEL', 'Lastik oteli')}"></a>
         </div>
+        <!--/* Alış tarafı yalnızca sahibe: alış fiyatı çalışana gösterilmez. */-->
+        <div sec:authorize="hasRole('OWNER')" class="menu-group space-y-1">
+            <p class="menu-group-title">Alış</p>
+            <a th:replace="~{fragments/menu :: link(@{/alislar}, 'PURCHASES', 'Alışlar')}"></a>
+            <a th:replace="~{fragments/menu :: link(@{/tedarikciler}, 'SUPPLIERS', 'Tedarikçiler')}"></a>
+        </div>
         <div sec:authorize="hasRole('OWNER')" class="menu-group space-y-1">
             <p class="menu-group-title">Yönetim</p>
             <a th:replace="~{fragments/menu :: link(@{/calisanlar}, 'STAFF', 'Çalışanlar')}"></a>

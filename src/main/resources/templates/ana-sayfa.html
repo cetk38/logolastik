@@ -105,7 +105,7 @@
         </section>
 
         <!--/* Son 12 ay: aylık sütunlar (yükseklikler sunucuda hesaplanır). Yalnızca sahip. */-->
-        <section th:if="${chart != null}" id="aylik-grafik" class="card lg:col-span-3" aria-labelledby="grafik-baslik"
+        <section th:if="${chart != null}" id="aylik-grafik" class="card lg:col-span-2" aria-labelledby="grafik-baslik"
                  data-chart>
             <h2 id="grafik-baslik" class="section-title">Son 12 ay satış</h2>
             <p th:if="${chart.empty()}" class="mt-2 text-sm text-slate-600">Son 12 ayda satış yok.</p>
@@ -150,6 +150,42 @@
                     </tbody>
                 </table>
             </th:block>
+        </section>
+
+        <!--/* Ödenecekler: tedarikçilere borç, vadesi geçen ve bu hafta ödenecek alışlar. Yalnızca sahip. */-->
+        <section th:if="${payables != null}" id="odenecekler" class="card" aria-labelledby="odenecek-baslik">
+            <h2 id="odenecek-baslik" class="section-title">Ödenecekler</h2>
+            <p class="mt-1 flex items-baseline justify-between gap-3">
+                <span class="text-slate-600">Tedarikçilere borç</span>
+                <span class="text-2xl font-bold whitespace-nowrap" th:text="${@fmt.money(payables.total)}">48.500,00 TL</span>
+            </p>
+            <dl th:unless="${payables.open.isEmpty()}" class="mt-2 space-y-1 text-sm">
+                <div class="flex items-baseline justify-between gap-3"
+                     th:classappend="${payables.overdueCount > 0} ? 'font-semibold text-red-700' : 'text-slate-600'">
+                    <dt th:text="|Vadesi geçen (${payables.overdueCount})|">Vadesi geçen (1)</dt>
+                    <dd class="whitespace-nowrap" th:text="${@fmt.money(payables.overdueTotal)}">8.500,00 TL</dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-3 text-slate-600">
+                    <dt th:text="|Bu hafta ödenecek (${payables.thisWeekCount})|">Bu hafta ödenecek (2)</dt>
+                    <dd class="whitespace-nowrap" th:text="${@fmt.money(payables.thisWeekTotal)}">12.000,00 TL</dd>
+                </div>
+            </dl>
+            <ul th:unless="${payables.open.isEmpty()}" class="mt-2 divide-y divide-slate-100">
+                <li th:each="item, stat : ${payables.open}" th:if="${stat.index < 4}">
+                    <a th:href="@{/alislar/{id}(id=${item.purchaseId})}" href="#"
+                       class="flex min-h-11 items-center justify-between gap-3 text-sm hover:underline">
+                        <span class="min-w-0">
+                            <span class="block truncate" th:text="${item.supplierName}">Lastik Dağıtım A.Ş.</span>
+                            <span class="block text-xs" th:classappend="${item.overdue} ? 'font-semibold text-red-700' : 'text-slate-500'"
+                                  th:text="|Vade ${@fmt.date(item.dueDate)}|">Vade 15.12.2026</span>
+                        </span>
+                        <span class="shrink-0 font-semibold whitespace-nowrap" th:text="${@fmt.money(item.remaining)}">12.000,00 TL</span>
+                    </a>
+                </li>
+            </ul>
+            <p th:if="${payables.open.isEmpty()}" class="mt-2 text-sm text-slate-600">Ödenecek alış yok.</p>
+            <a th:href="@{/tedarikciler}" href="/tedarikciler"
+               class="mt-1 inline-flex min-h-11 items-center font-semibold underline">Tedarikçiler</a>
         </section>
 
         <!--/* Bu ay en çok satılan ürünler (hizmetler hariç). */-->

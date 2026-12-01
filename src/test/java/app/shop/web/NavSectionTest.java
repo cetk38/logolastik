@@ -29,6 +29,12 @@ class NavSectionTest {
             "/rapor/gun-sonu, REPORT",
             "/calisanlar, STAFF",
             "/calisanlar/yeni, STAFF",
+            "/alislar, PURCHASES",
+            "/alislar/4/iptal, PURCHASES",
+            "/alis/yeni, PURCHASES",
+            "/tedarikciler, SUPPLIERS",
+            "/tedarikciler/3/odeme, SUPPLIERS",
+            "/tedarikci-odemeleri/5/iptal, SUPPLIERS",
             "/parola, PASSWORD",
             "/yonetim, ADMIN_SHOPS",
             "/yonetim/dukkanlar/3, ADMIN_SHOPS",
@@ -39,7 +45,7 @@ class NavSectionTest {
     }
 
     @ParameterizedTest
-    @CsvSource({ "/stokcu", "/satislarim", "/giris", "/denetim/plaka", "/error", "/eski" })
+    @CsvSource({ "/stokcu", "/satislarim", "/giris", "/denetim/plaka", "/error", "/eski", "/alisveris" })
     void pathsOutsideTheMenu_haveNoSection(String path) {
         assertThat(NavSection.of(path)).isNull();
     }

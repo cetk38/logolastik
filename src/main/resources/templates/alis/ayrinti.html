@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<!--/* Alış ayrıntısı: belge bilgileri, satırlar, ödeme durumu ve iptal. Yalnızca dükkân sahibi. */-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(|Alış ${purchase.purchaseNo}|, ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-8 lg:max-w-3xl">
+    <a th:href="@{/alislar}" href="/alislar" class="back-link">‹ Alışlar</a>
+    <h1 class="text-xl font-bold">Alış <span th:text="${purchase.purchaseNo}">3</span></h1>
+
+    <p th:if="${purchase.cancelled}" class="alert-warning mt-3" role="status">
+        Bu alış iptal edildi (<span th:text="${@fmt.dateTime(purchase.cancelledAt)}">29.11.2026 14:05</span>):
+        <span th:text="${purchase.cancelReason}">Yanlış girildi</span>. Stok geri düştü.
+    </p>
+
+    <dl class="card mt-3 grid grid-cols-2 gap-x-3 gap-y-3">
+        <div class="col-span-2">
+            <dt class="text-sm text-slate-500">Tedarikçi</dt>
+            <dd class="mt-0.5 font-semibold"><a th:href="@{/tedarikciler/{id}(id=${supplier.id})}" href="#" class="underline"
+                                                th:text="${supplier.name}">Lastik Dağıtım A.Ş.</a></dd>
+        </div>
+        <div>
+            <dt class="text-sm text-slate-500">Fatura tarihi</dt>
+            <dd class="mt-0.5 font-semibold" th:text="${@fmt.date(purchase.invoiceDate)}">17.11.2026</dd>
+        </div>
+        <div>
+            <dt class="text-sm text-slate-500">Fatura no</dt>
+            <dd class="mt-0.5 font-semibold" th:text="${purchase.documentNo ?: '—'}">A-123</dd>
+        </div>
+        <div>
+            <dt class="text-sm text-slate-500">Ödeme</dt>
+            <dd class="mt-0.5 font-semibold"
+                th:text="${payment != null} ? |Peşin (${payment.method.label()})| : |Vadeli, ${@fmt.date(purchase.dueDate)}|">Vadeli, 15.02.2027</dd>
+        </div>
+        <div>
+            <dt class="text-sm text-slate-500">Durum</dt>
+            <dd class="mt-0.5 font-semibold">
+                <span th:if="${purchase.cancelled}">İptal</span>
+                <span th:if="${!purchase.cancelled and openItem == null}">Ödendi</span>
+                <span th:if="${!purchase.cancelled and openItem != null}"
+                      th:classappend="${openItem.overdue} ? 'text-red-700'"
+                      th:text="${openItem.overdue} ? |Vadesi geçti, kalan ${@fmt.money(openItem.remaining)}| : |Kalan ${@fmt.money(openItem.remaining)}|">Kalan 12.000,00 TL</span>
+            </dd>
+        </div>
+    </dl>
+
+    <!--/* Satırlar: geniş ekranda tablo, telefonda liste. */-->
+    <table class="data-table mt-4 hidden lg:table">
+        <thead>
+        <tr>
+            <th scope="col">Ürün</th>
+            <th scope="col" class="num">Adet</th>
+            <th scope="col" class="num">Birim alış fiyatı</th>
+            <th scope="col" class="num">KDV</th>
+            <th scope="col" class="num">Tutar</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="item : ${items}">
+            <td><a th:href="@{/stok/{id}(id=${item.productId})}" href="#" class="row-link" th:text="${item.description}">Lassa Snoways 4 205/55 R16 91H</a></td>
+            <td class="num" th:text="${item.quantity}">4</td>
+            <td class="num" th:text="${@fmt.money(item.unitCostGross)}">2.500,00 TL</td>
+            <td class="num text-slate-600" th:text="|%${item.vatRate.stripTrailingZeros().toPlainString()}|">%20</td>
+            <td class="num font-semibold" th:text="${@fmt.money(item.lineTotalGross)}">10.000,00 TL</td>
+        </tr>
+        </tbody>
+    </table>
+    <ul class="mt-4 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white lg:hidden">
+        <li th:each="item : ${items}" class="flex items-start justify-between gap-3 px-4 py-3">
+            <div class="min-w-0">
+                <p class="font-medium" th:text="${item.description}">Lassa Snoways 4 205/55 R16 91H</p>
+                <p class="text-sm text-slate-500" th:text="|${item.quantity} × ${@fmt.money(item.unitCostGross)}|">4 × 2.500,00 TL</p>
+            </div>
+            <p class="shrink-0 font-semibold whitespace-nowrap" th:text="${@fmt.money(item.lineTotalGross)}">10.000,00 TL</p>
+        </li>
+    </ul>
+
+    <dl class="card mt-3 space-y-1 text-sm lg:ml-auto lg:max-w-sm">
+        <div class="flex justify-between gap-3">
+            <dt class="text-slate-600">KDV hariç</dt>
+            <dd th:text="${@fmt.money(purchase.totalGross.subtract(purchase.totalVat))}">8.333,33 TL</dd>
+        </div>
+        <div class="flex justify-between gap-3">
+            <dt class="text-slate-600">KDV</dt>
+            <dd th:text="${@fmt.money(purchase.totalVat)}">1.666,67 TL</dd>
+        </div>
+        <div class="flex justify-between gap-3 text-base font-bold">
+            <dt>Toplam (KDV dahil)</dt>
+            <dd th:text="${@fmt.money(purchase.totalGross)}">10.000,00 TL</dd>
+        </div>
+    </dl>
+
+    <p th:if="${purchase.note != null}" class="mt-3 text-sm text-slate-600" th:text="|Not: ${purchase.note}|">Not</p>
+
+    <div class="mt-4 flex flex-wrap gap-2">
+        <a th:if="${!purchase.cancelled and openItem != null}" data-write
+           th:href="@{/tedarikciler/{id}/odeme(id=${supplier.id})}" href="#" class="btn-small">Ödeme yap</a>
+        <a th:if="${!purchase.cancelled}" th:href="@{/alislar/{id}/iptal(id=${purchase.id})}" href="#" data-write
+           class="btn-small text-red-700">Alışı iptal et</a>
+    </div>
+</main>
+</body>
+</html>

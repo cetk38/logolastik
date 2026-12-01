@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!--/* Yeni tedarikçi ve tedarikçi düzenleme. Düzenlemede modelde "supplier" bulunur. */-->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: page(${supplier != null} ? 'Tedarikçiyi düzenle' : 'Yeni tedarikçi', ~{::main})}">
+<body>
+<main class="mx-auto max-w-xl px-4 pt-2 pb-8">
+    <a th:href="${supplier != null} ? @{/tedarikciler/{id}(id=${supplier.id})} : @{/tedarikciler}" href="/tedarikciler"
+       class="back-link">‹ <span th:text="${supplier != null} ? ${supplier.name} : 'Tedarikçiler'">Tedarikçiler</span></a>
+    <h1 class="text-xl font-bold" th:text="${supplier != null} ? 'Tedarikçiyi düzenle' : 'Yeni tedarikçi'">Yeni tedarikçi</h1>
+
+    <form th:action="${supplier != null} ? @{/tedarikciler/{id}(id=${supplier.id})} : @{/tedarikciler}" action="/tedarikciler"
+          th:object="${form}" method="post" novalidate class="mt-4 space-y-4">
+        <div>
+            <label for="name" class="label">Ad ya da unvan</label>
+            <input type="text" th:field="*{name}" class="input" th:errorclass="input-error" autocomplete="off"
+                   required th:autofocus="${supplier == null}" placeholder="ör. Lastik Dağıtım A.Ş.">
+            <p th:if="${#fields.hasErrors('name')}" th:errors="*{name}" class="field-error">Hata</p>
+        </div>
+
+        <div>
+            <label for="paymentTermDays" class="label">Vade (gün)</label>
+            <input type="text" th:field="*{paymentTermDays}" class="input" th:errorclass="input-error"
+                   inputmode="numeric" autocomplete="off" placeholder="ör. 90">
+            <p th:if="${#fields.hasErrors('paymentTermDays')}" th:errors="*{paymentTermDays}" class="field-error">Hata</p>
+            <p class="field-hint">Yeni alışın vadesi fatura tarihi + bu kadar gün gelir. Peşin çalışıyorsanız 0 yazın.</p>
+        </div>
+
+        <div>
+            <label for="phone" class="label">Telefon <span class="font-normal text-slate-500">(isteğe bağlı)</span></label>
+            <input type="tel" th:field="*{phone}" class="input" th:errorclass="input-error" inputmode="tel"
+                   autocomplete="off" placeholder="0212 555 66 77">
+            <p th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}" class="field-error">Hata</p>
+        </div>
+
+        <details class="card" th:open="${form.taxNo != null or form.taxOffice != null or form.note != null
+                                         or #fields.hasErrors('taxNo') or #fields.hasErrors('taxOffice')
+                                         or #fields.hasErrors('note')}">
+            <summary class="flex min-h-11 cursor-pointer items-center font-medium">Vergi bilgileri ve not</summary>
+            <div class="mt-3 space-y-4">
+                <div>
+                    <label for="taxNo" class="label">Vergi no ya da TC kimlik no</label>
+                    <input type="text" th:field="*{taxNo}" class="input" th:errorclass="input-error"
+                           inputmode="numeric" autocomplete="off">
+                    <p th:if="${#fields.hasErrors('taxNo')}" th:errors="*{taxNo}" class="field-error">Hata</p>
+                </div>
+                <div>
+                    <label for="taxOffice" class="label">Vergi dairesi</label>
+                    <input type="text" th:field="*{taxOffice}" class="input" th:errorclass="input-error" autocomplete="off">
+                    <p th:if="${#fields.hasErrors('taxOffice')}" th:errors="*{taxOffice}" class="field-error">Hata</p>
+                </div>
+                <div>
+                    <label for="note" class="label">Not</label>
+                    <textarea th:field="*{note}" class="textarea" th:errorclass="input-error" rows="2"></textarea>
+                    <p th:if="${#fields.hasErrors('note')}" th:errors="*{note}" class="field-error">Hata</p>
+                </div>
+            </div>
+        </details>
+
+        <button type="submit" class="btn-primary">Kaydet</button>
+    </form>
+</main>
+</body>
+</html>

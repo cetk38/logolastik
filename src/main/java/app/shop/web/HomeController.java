@@ -7,6 +7,7 @@ import app.shop.auth.AppUserPrincipal;
 import app.shop.auth.Role;
 import app.shop.ledger.Debtor;
 import app.shop.ledger.LedgerService;
+import app.shop.purchase.PayablesService;
 import app.shop.report.DailyReportService;
 import app.shop.report.OverviewService;
 import app.shop.web.stock.StockCatalog;
@@ -27,12 +28,15 @@ class HomeController {
     private final OverviewService overview;
     private final LedgerService ledger;
     private final StockCatalog catalog;
+    private final PayablesService payables;
 
-    HomeController(DailyReportService reports, OverviewService overview, LedgerService ledger, StockCatalog catalog) {
+    HomeController(DailyReportService reports, OverviewService overview, LedgerService ledger, StockCatalog catalog,
+            PayablesService payables) {
         this.reports = reports;
         this.overview = overview;
         this.ledger = ledger;
         this.catalog = catalog;
+        this.payables = payables;
     }
 
     /**
@@ -49,6 +53,8 @@ class HomeController {
             OverviewService.SalesOverview sales = overview.sales();
             model.addAttribute("sales", sales);
             model.addAttribute("chart", MonthlyChart.of(sales.months()));
+            // Tedarikçilere borç ve vadeler: alış tarafı yalnızca sahibe.
+            model.addAttribute("payables", payables.overview(java.time.LocalDate.now(DailyReportService.ISTANBUL)));
         }
 
         List<Debtor> debtors = ledger.debtors();
