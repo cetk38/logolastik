@@ -3,16 +3,19 @@
   Yeni satış. Sepetin tamamı formun içindedir. Ürün ekleme, artı, eksi ve müşteri seçimi
   düğmeleri formu /satis/yeni/guncelle adresine gönderir; sunucu formu değiştirip yeniden
   çizer (htmx varsa yalnızca form, yoksa tam sayfa). Yalnızca "Kaydet" satışı yazar.
-  Geniş ekranda iki sütun: solda müşteri ve satılanlar, sağda (yapışık) ödeme, not, toplam ve Kaydet.
+  Geniş ekranda fatura formu düzeni: üstte belge bilgileri ve cari (müşteri), ortada satırlar
+  tablo olarak (Ürün, Adet, Birim fiyat, Tutar), altta solda ödeme ve not, sağda genel toplamlar,
+  Vazgeç ve Kaydet. Telefonda alanlar alt alta, altta sabit toplam ve Kaydet.
 */-->
-<html lang="tr" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('Yeni satış', ~{::main})}">
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page('Yeni satış', ~{::main})}">
 <body>
 <main class="page-wide mx-auto max-w-xl px-4 pt-2 pb-36 lg:max-w-6xl lg:px-8 lg:pb-10">
     <a th:href="@{/}" href="/" class="back-link">‹ Ana ekran</a>
     <h1 class="text-xl font-bold">Yeni satış</h1>
 
     <form id="satis-formu" th:fragment="form" th:action="@{/satis}" action="/satis" th:object="${form}" method="post"
-          novalidate class="group mt-3 space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-8 lg:space-y-0">
+          novalidate class="group mt-3 space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-5 lg:space-y-0">
         <input type="hidden" th:field="*{requestId}">
 
         <!--/*
@@ -25,27 +28,47 @@
 
         <p th:each="message : ${#fields.globalErrors()}" class="alert-error lg:col-span-2" role="alert" th:text="${message}">Hata</p>
 
-        <div class="space-y-6">
-        <!--/* 1. Müşteri (isteğe bağlı; veresiyede zorunlu). Ortak parça: fragments/musteri-secimi. */-->
-        <section th:replace="~{fragments/musteri-secimi :: secim}"></section>
+        <!--/* Belge bilgileri (yalnızca geniş ekran): numara kayıtta verilir, tarih kayıt anıdır. */-->
+        <section class="hidden lg:block" aria-labelledby="belge-baslik">
+            <h2 id="belge-baslik" class="section-title">Belge bilgileri</h2>
+            <dl class="mt-2 grid grid-cols-[8rem_minmax(0,1fr)] gap-y-1.5 border border-slate-300 bg-slate-50 px-3 py-2 text-sm">
+                <dt class="text-slate-600">Satış no</dt>
+                <dd class="text-slate-500">Kaydedince verilir</dd>
+                <dt class="text-slate-600">Tarih</dt>
+                <dd th:text="${@fmt.today()}">01.12.2026 Salı</dd>
+                <dt class="text-slate-600">Düzenleyen</dt>
+                <dd sec:authentication="principal.fullName">Ahmet Yılmaz</dd>
+            </dl>
+        </section>
 
-        <!--/* 2. Satılanlar */-->
-        <section>
+        <!--/* 1. Müşteri (isteğe bağlı; veresiyede zorunlu). Ortak parça: fragments/musteri-secimi. */-->
+        <div>
+            <section th:replace="~{fragments/musteri-secimi :: secim}"></section>
+        </div>
+
+        <!--/* 2. Satılanlar. Geniş ekranda tablo: her satır bir ızgara satırıdır, iç kutular "contents" olur. */-->
+        <section class="lg:col-span-2">
             <h2 class="section-title">Satılanlar</h2>
 
-            <ul th:unless="${form.lines.isEmpty()}" class="mt-2 space-y-2">
-                <li th:each="line, row : *{lines}" class="card" th:with="view=${draft.lines[row.index]}">
+            <div th:unless="${form.lines.isEmpty()}" aria-hidden="true"
+                 class="mt-2 hidden items-center gap-x-3 border border-slate-300 bg-linear-to-b from-slate-50 to-slate-200 px-2 py-1.5 text-xs font-semibold text-slate-700 lg:grid lg:grid-cols-[minmax(0,1fr)_8.5rem_9rem_8rem_2.25rem]">
+                <span>Ürün</span><span>Adet</span><span class="text-right">Birim fiyat (KDV dahil)</span><span class="text-right">Tutar</span><span></span>
+            </div>
+            <ul th:unless="${form.lines.isEmpty()}" class="mt-2 space-y-2 lg:mt-0 lg:space-y-0 lg:border lg:border-t-0 lg:border-slate-300">
+                <li th:each="line, row : *{lines}" th:with="view=${draft.lines[row.index]}"
+                    class="card lg:grid lg:grid-cols-[minmax(0,1fr)_8.5rem_9rem_8rem_2.25rem] lg:items-center lg:gap-x-3 lg:rounded-none lg:border-0 lg:border-b lg:border-slate-200 lg:px-2 lg:py-1 lg:last:border-b-0">
                     <input type="hidden" th:field="*{lines[__${row.index}__].productId}">
-                    <div class="flex items-start justify-between gap-2">
-                        <p class="font-semibold" th:text="${view.name}">Lassa Snoways 4 205/55 R16 91H</p>
+                    <div class="flex items-start justify-between gap-2 lg:contents">
+                        <p class="font-semibold lg:col-start-1 lg:row-start-1 lg:font-medium" th:text="${view.name}">Lassa Snoways 4 205/55 R16 91H</p>
                         <button type="submit" name="op" th:value="|remove:${row.index}|"
                                 th:formaction="@{/satis/yeni/guncelle}" formnovalidate
                                 th:hx-post="@{/satis/yeni/guncelle}" hx-target="#satis-formu" hx-swap="outerHTML"
-                                class="-mt-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-lg text-2xl leading-none text-slate-500 active:bg-slate-100"
+                                class="-mt-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-lg text-2xl leading-none text-slate-500 active:bg-slate-100 lg:col-start-5 lg:row-start-1 lg:m-0 lg:size-8 lg:rounded-sm lg:text-xl lg:hover:bg-red-50 lg:hover:text-red-700"
                                 th:aria-label="|${view.name} satırını kaldır|">×</button>
                     </div>
 
-                    <div class="mt-2 flex items-center gap-2">
+                    <div class="mt-2 flex items-center gap-2 lg:contents">
+                        <span class="flex items-center gap-2 lg:col-start-2 lg:row-start-1 lg:gap-1">
                         <button type="submit" name="op" th:value="|dec:${row.index}|"
                                 th:formaction="@{/satis/yeni/guncelle}" formnovalidate
                                 th:hx-post="@{/satis/yeni/guncelle}" hx-target="#satis-formu" hx-swap="outerHTML"
@@ -59,25 +82,26 @@
                                 th:formaction="@{/satis/yeni/guncelle}" formnovalidate
                                 th:hx-post="@{/satis/yeni/guncelle}" hx-target="#satis-formu" hx-swap="outerHTML"
                                 class="qty-btn" aria-label="Adedi artır">+</button>
-                        <span class="text-slate-500" aria-hidden="true">×</span>
+                        </span>
+                        <span class="text-slate-500 lg:hidden" aria-hidden="true">×</span>
                         <input type="text" th:field="*{lines[__${row.index}__].unitPrice}"
-                               class="input min-w-0 flex-1 text-right" th:errorclass="input-error" inputmode="decimal"
+                               class="input min-w-0 flex-1 text-right lg:col-start-3 lg:row-start-1" th:errorclass="input-error" inputmode="decimal"
                                autocomplete="off" aria-label="Birim fiyat (KDV dahil, TL)"
                                th:hx-post="@{/satis/yeni/guncelle}" hx-trigger="change" hx-target="#satis-formu"
                                hx-swap="outerHTML" hx-vals='{"op": "recalc"}'>
                     </div>
                     <p th:if="${#fields.hasErrors('lines[__${row.index}__].quantity')}"
-                       th:errors="*{lines[__${row.index}__].quantity}" class="field-error">Hata</p>
+                       th:errors="*{lines[__${row.index}__].quantity}" class="field-error lg:col-span-4 lg:col-start-1">Hata</p>
                     <p th:if="${#fields.hasErrors('lines[__${row.index}__].unitPrice')}"
-                       th:errors="*{lines[__${row.index}__].unitPrice}" class="field-error">Hata</p>
+                       th:errors="*{lines[__${row.index}__].unitPrice}" class="field-error lg:col-span-4 lg:col-start-1">Hata</p>
 
-                    <div class="mt-2 flex items-center justify-between gap-2">
+                    <div class="mt-2 flex items-center justify-between gap-2 lg:contents">
                         <!--/* Stok yetmese de satış engellenmez; yalnızca uyarılır. */-->
-                        <span th:if="${!view.active}" class="badge badge-warning">Satıştan kaldırıldı</span>
-                        <span th:if="${view.active and view.insufficient}" class="badge badge-warning"
+                        <span th:if="${!view.active}" class="badge badge-warning lg:col-start-1 lg:row-start-2 lg:justify-self-start">Satıştan kaldırıldı</span>
+                        <span th:if="${view.active and view.insufficient}" class="badge badge-warning lg:col-start-1 lg:row-start-2 lg:justify-self-start"
                               th:text="|Stokta ${view.stock} var|">Stokta 2 var</span>
-                        <span th:if="${view.active and !view.insufficient}"></span>
-                        <span class="text-lg font-bold whitespace-nowrap"
+                        <span th:if="${view.active and !view.insufficient}" class="lg:hidden"></span>
+                        <span class="text-lg font-bold whitespace-nowrap lg:col-start-4 lg:row-start-1 lg:text-right lg:text-sm lg:font-semibold"
                               th:text="${view.lineTotal != null} ? ${@fmt.money(view.lineTotal)} : '—'">6.500,00 TL</span>
                     </div>
                 </li>
@@ -87,7 +111,7 @@
             </p>
 
             <label for="productQuery" class="sr-only">Ürün ya da hizmet ekle</label>
-            <input type="search" th:field="*{productQuery}" class="input mt-3"
+            <input type="search" th:field="*{productQuery}" class="input mt-3 lg:max-w-xl"
                    placeholder="Ürün ekle: ebat, marka ya da ad" autocomplete="off" autocapitalize="off"
                    spellcheck="false" enterkeyhint="search"
                    th:hx-get="@{/satis/yeni/urunler}" hx-trigger="input changed delay:300ms, search"
@@ -97,7 +121,7 @@
                         formnovalidate class="btn-secondary mt-2">Ürün ara</button>
             </noscript>
 
-            <div id="urun-sonuclari" th:fragment="urun-sonuclari" class="mt-2 space-y-2">
+            <div id="urun-sonuclari" th:fragment="urun-sonuclari" class="mt-2 space-y-2 lg:grid lg:grid-cols-2 lg:gap-2 lg:space-y-0">
                 <button th:each="hit : ${productHits}" type="submit" name="op" th:value="|add:${hit.id}|"
                         th:formaction="@{/satis/yeni/guncelle}" formnovalidate
                         th:hx-post="@{/satis/yeni/guncelle}" hx-target="#satis-formu" hx-swap="outerHTML"
@@ -119,10 +143,9 @@
                 </p>
             </div>
         </section>
-        </div>
 
-        <div class="space-y-6 lg:sticky lg:top-6">
-        <!--/* 3. Ödeme */-->
+        <!--/* 3. Ödeme ve not (geniş ekranda sol alt). */-->
+        <div class="space-y-6">
         <section>
             <h2 class="section-title">Ödeme</h2>
             <div class="mt-2 grid grid-cols-2 gap-2">
@@ -162,18 +185,40 @@
                 <p th:if="${#fields.hasErrors('note')}" th:errors="*{note}" class="field-error">Hata</p>
             </div>
         </details>
+        </div>
 
-        <!--/* Alt çubuk: toplam ve tek ana işlem. Geniş ekranda sağ sütunun altında, sütunla birlikte yapışık. */-->
-        <div class="bottom-bar lg:mt-0 lg:rounded-2xl lg:border lg:border-slate-200 lg:bg-white lg:p-4">
-            <div class="mx-auto flex max-w-xl items-center gap-3">
-                <div class="min-w-0 flex-1">
+        <!--/* Genel toplamlar ve işlemler (geniş ekranda sağ alt). */-->
+        <div>
+            <section class="hidden lg:block" aria-labelledby="toplam-baslik">
+                <h2 id="toplam-baslik" class="section-title">Genel toplamlar</h2>
+                <dl class="mt-2 border border-slate-300 text-sm">
+                    <div class="flex justify-between gap-3 border-b border-slate-200 px-3 py-1.5">
+                        <dt class="text-slate-600">Ara toplam (KDV hariç)</dt>
+                        <dd th:text="${draft.totals != null} ? ${@fmt.money(draft.totals.totalGross.subtract(draft.totals.totalVat))} : '—'">5.541,67 TL</dd>
+                    </div>
+                    <div class="flex justify-between gap-3 border-b border-slate-200 px-3 py-1.5">
+                        <dt class="text-slate-600">KDV</dt>
+                        <dd th:text="${draft.totals != null} ? ${@fmt.money(draft.totals.totalVat)} : '—'">1.108,33 TL</dd>
+                    </div>
+                    <div class="flex justify-between gap-3 bg-slate-100 px-3 py-2 text-base font-bold">
+                        <dt>Genel toplam</dt>
+                        <dd th:text="${draft.totals != null} ? ${@fmt.money(draft.totals.totalGross)} : '—'">6.650,00 TL</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <!--/* Alt çubuk: telefonda toplam ve tek ana işlem; geniş ekranda Vazgeç ve Kaydet. */-->
+            <div class="bottom-bar lg:mt-4">
+            <div class="mx-auto flex max-w-xl items-center gap-3 lg:max-w-none lg:justify-end">
+                <div class="min-w-0 flex-1 lg:hidden">
                     <p class="text-xs text-slate-500">Toplam (KDV dahil)</p>
                     <p class="truncate text-xl font-bold"
                        th:text="${draft.totals != null} ? ${@fmt.money(draft.totals.totalGross)} : '—'">6.650,00 TL</p>
                 </div>
-                <button type="submit" class="btn-primary w-auto flex-1">Kaydet</button>
+                <a th:href="@{/}" href="/" class="btn-secondary hidden w-auto px-6 lg:inline-flex">Vazgeç</a>
+                <button type="submit" class="btn-primary w-auto flex-1 lg:flex-none lg:px-10">Kaydet</button>
             </div>
-        </div>
+            </div>
         </div>
     </form>
 </main>
